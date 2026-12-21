@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agents for Playwright, through your own AI gateway</title>
+<meta name="description" content="Agentic frameworks for Playwright (test agents, Playwright MCP, Midscene, Stagehand) and how to connect each to an organisation's AI gateway with a URL and token.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#55554f,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--code:light-dark(#f3f3f1,#222220)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+.crumb{padding-top:20px;font-size:15px}
+header{padding:20px 0 24px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin:0 0 16px;max-width:18ch}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:500;margin:0 0 12px}
+h3{font-size:20px;margin:28px 0 8px;font-weight:700}
+p,li{max-width:70ch}
+.lede{font-size:19px;max-width:62ch}
+.verdict{background:var(--acc);color:#111;padding:20px 24px;margin:24px 0;max-width:820px}
+.verdict b{display:block;font-size:20px;margin-bottom:4px}
+nav{position:relative;background:var(--bg);border-block:1px solid var(--line);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:6px 0;white-space:nowrap}
+nav a{padding:10px 12px;text-decoration:none;font-size:15px;border-radius:4px}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+section.plane{background:var(--plane)}
+figure{margin:24px 0}
+figure svg{display:block;width:100%;height:auto;max-width:1100px;color:var(--ink)}
+figcaption{font-size:15px;color:var(--mute);margin-top:8px;max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+.card h3{margin-top:0}
+ul{padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:700;background:var(--plane)}
+section.plane th{background:var(--bg)}
+.code{position:relative;margin:16px 0}
+.code pre{background:var(--code);padding:16px;border-radius:6px;margin:0;border:1px solid var(--line)}
+.code button{position:absolute;top:8px;right:8px;font:600 14px "Hanken Grotesk",sans-serif;padding:8px 14px;min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.code button:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:14px;color:var(--mute)}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="wrap crumb"><a href="../">← All notes</a></div>
+<header class="wrap" id="top">
+  <h1>AI agents for Playwright, through your own AI gateway</h1>
+  <p class="lede">Which agentic frameworks work with Playwright today, how to connect each one to an organisation's AI gateway (an internal endpoint called with a URL and a token), and where AI helps or hurts in a release-testing suite.</p>
+  <div class="verdict">
+    <b>The short version</b>
+    Use AI to <em>write and repair</em> tests, not to <em>run</em> them. Playwright's own test agents (planner, generator, healer) or the Playwright MCP server, driven through the gateway, produce ordinary <code>.spec.ts</code> files that are reviewed in a pull request and run in CI with no AI at all. Keep AI-at-runtime libraries such as Midscene or Stagehand for exploratory checks and the odd screen that's hard to locate, never for release sign-off.
+  </div>
+  <figure>
+    <svg viewBox="0 0 900 400" role="img" aria-label="An agent host calls the organisation's AI gateway for model answers and drives a browser through the Playwright MCP server against a sandbox tenant. The output is test files in Git, which CI runs without AI." font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r1"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="31"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r1)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="40" width="190" height="96" rx="8" fill="#e9ecef"/>
+        <rect x="300" y="40" width="250" height="96" rx="8" fill="#ffe600"/>
+        <rect x="660" y="40" width="220" height="96" rx="8" fill="#d0bfff"/>
+        <rect x="300" y="200" width="250" height="76" rx="8" fill="#a5d8ff"/>
+        <rect x="660" y="200" width="220" height="76" rx="8" fill="#ffc9c9"/>
+        <rect x="20" y="200" width="190" height="76" rx="8" fill="#b2f2bb"/>
+        <rect x="20" y="318" width="190" height="64" rx="8" fill="#b2f2bb"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="115" y="72" font-weight="700">You</text><text x="115" y="96" font-size="14">"write tests for</text><text x="115" y="116" font-size="14">the hire flow"</text>
+        <text x="425" y="72" font-weight="700">Agent host</text><text x="425" y="96" font-size="14">OpenCode, Claude Code, VS Code,</text><text x="425" y="116" font-size="14">or your own script</text>
+        <text x="770" y="72" font-weight="700">AI gateway</text><text x="770" y="96" font-size="14">URL + token, logging,</text><text x="770" y="116" font-size="14">approved models</text>
+        <text x="425" y="232" font-weight="700">Playwright MCP</text><text x="425" y="256" font-size="14">browser tools for the agent</text>
+        <text x="770" y="232" font-weight="700">Sandbox app</text><text x="770" y="256" font-size="14">test data only</text>
+        <text x="115" y="232" font-weight="700">.spec.ts in Git</text><text x="115" y="256" font-size="14">reviewed in a PR</text>
+        <text x="115" y="346" font-weight="700">CI runs it</text><text x="115" y="366" font-size="14">no AI at run time</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a1)">
+        <path d="M212 88 L296 88"/>
+        <path d="M552 78 L656 78"/><path d="M656 100 L552 100"/>
+        <path d="M425 138 L425 196"/>
+        <path d="M552 238 L656 238"/>
+        <path d="M298 248 L214 248"/>
+        <path d="M115 278 L115 314"/>
+      </g>
+      <g fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="604" y="70">prompt</text><text x="604" y="118">answer</text>
+        <text x="604" y="230">clicks, reads</text>
+        <text x="256" y="240">writes</text>
+      </g>
+    </svg>
+    <figcaption>The gateway only ever sees prompts and page snapshots from the sandbox. What the agent produces is plain test code, so the nightly regression stays fast, repeatable and free of AI cost.</figcaption>
+  </figure>
+</header>
+
+<nav aria-label="Sections"><div class="wrap scroll">
+  <a href="#kinds">Two kinds of AI</a><a href="#options">The options</a><a href="#gateway">Check the gateway</a><a href="#agents">Setup A: test agents</a><a href="#claude">Setup B: Claude Code</a><a href="#own">Setup C: your own agent</a><a href="#runtime">Setup D: AI steps in tests</a><a href="#guardrails">Guardrails</a><a href="#start">Where to start</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main>
+<section id="kinds"><div class="wrap">
+  <h2>Two kinds of AI in testing: writing tests and running them</h2>
+  <div class="cols">
+    <div class="card"><h3>AI while writing tests</h3><p>An agent explores the app, plans scenarios, writes Playwright code and fixes broken locators. A person reviews the result. The tests that run in CI are normal code.</p><ul><li>Repeatable: same result every run</li><li>No AI cost or latency per run</li><li>Fits release sign-off and audit</li></ul></div>
+    <div class="card"><h3>AI while running tests</h3><p>Steps are written in plain language (<code>aiTap('the Submit button')</code>) and a model decides at run time what to click and whether the check passed.</p><ul><li>Copes with layout changes</li><li>A model call per step: slower, costs money, can vary between runs</li><li>Hard to explain a pass or fail to an auditor</li></ul></div>
+  </div>
+  <p>For a release regression suite that has to be trusted, the first kind gives most of the benefit with few of the risks. The second kind earns its place in exploratory runs and smoke checks of screens that are genuinely hard to locate.</p>
+</div></section>
+
+<section id="options" class="plane"><div class="wrap">
+  <h2>The options, and how each connects to a gateway</h2>
+  <table class="stack">
+    <thead><tr><th>Framework</th><th>What it is</th><th>AI used</th><th>Connecting your gateway</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://playwright.dev/docs/test-agents">Playwright Test Agents</a></td><td>Three agent definitions from the Playwright team: planner (explores, writes a Markdown plan), generator (turns the plan into tests), healer (runs and repairs failing tests). Added with <code>npx playwright init-agents</code>.</td><td>While writing</td><td>Through the agent host they run in (OpenCode, Claude Code or VS Code): point that host at the gateway</td><td>Generating and healing a TypeScript suite. The first choice.</td></tr>
+      <tr><td><a href="https://playwright.dev/docs/getting-started-mcp">Playwright MCP server</a></td><td>Gives any MCP-capable agent browser tools (navigate, click, type, read the page as an accessibility snapshot)</td><td>While writing</td><td>Any agent host on the gateway, or your own script (Setup C)</td><td>Exploring an app, drafting tests, building your own agent</td></tr>
+      <tr><td><a href="https://midscenejs.com">Midscene.js</a></td><td>Adds <code>aiTap</code>, <code>aiInput</code>, <code>aiQuery</code>, <code>aiAssert</code> to Playwright tests; works best with vision models</td><td>While running</td><td>Environment variables for base URL, key and model (OpenAI-compatible)</td><td>Plain-language steps, reading data off a screen</td></tr>
+      <tr><td><a href="https://docs.stagehand.dev">Stagehand</a></td><td><code>act</code>, <code>extract</code>, <code>observe</code> and an <code>agent</code> mode on top of a Playwright-style page</td><td>While running</td><td>A <code>baseURL</code> and key in the model config, or your own LLM client; the model must support structured outputs</td><td>Resilient flows, extracting structured data</td></tr>
+      <tr><td><a href="https://github.com/browser-use/browser-use">Browser Use</a></td><td>A Python agent that completes a browser task from a goal</td><td>While running</td><td>OpenAI-compatible chat model with a custom base URL</td><td>Python teams, one-off tasks; not a test runner</td></tr>
+      <tr><td>Your own loop</td><td>About 40 lines: the gateway's chat API plus the Playwright MCP server</td><td>Either</td><td>Direct: you call the gateway yourself</td><td>Gateways that agent hosts can't use, or full control over prompts and logs</td></tr>
+    </tbody>
+  </table>
+  <p class="note">This space changes monthly. Configuration options differ between versions (Stagehand's model settings, for example, changed between major versions), so check each project's current docs before copying a setup. Commercial services such as QA Wolf, Checksum or Octomind also exist, but most run on their own AI, not your gateway.</p>
+</div></section>
+
+<section id="gateway"><div class="wrap">
+  <h2>First, find out what your gateway speaks</h2>
+  <p>Every option above needs the gateway to look like a provider it already knows. Ask the gateway team, or check its docs, for these answers:</p>
+  <table class="stack">
+    <thead><tr><th>Question</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Which API format: OpenAI-compatible (<code>/v1/chat/completions</code>), Anthropic-compatible (<code>/v1/messages</code>), or Azure OpenAI?</td><td>Decides which tools can use it without extra code. OpenAI-compatible works with almost everything.</td></tr>
+      <tr><td>How is the token sent: <code>Authorization: Bearer</code>, or a custom header such as <code>api-key</code>?</td><td>A custom header needs a tool that allows extra headers, or your own client (Setup C).</td></tr>
+      <tr><td>Do the models support tool (function) calling?</td><td>Agents can't drive a browser without it.</td></tr>
+      <tr><td>Structured outputs, and image input?</td><td>Stagehand needs structured outputs; Midscene works best with a vision model.</td></tr>
+      <tr><td>Rate limits, token budget and logging?</td><td>An agent session can make hundreds of calls.</td></tr>
+      <tr><td>Is it approved for the data you'll send?</td><td>Page snapshots contain whatever is on the screen, including personal data.</td></tr>
+    </tbody>
+  </table>
+  <p>A one-minute test from a terminal. A reply containing "OK" means the URL, token and model name are right:</p>
+  <div class="code"><pre><code># macOS / Linux
+export AI_GATEWAY_URL="https://ai-gateway.example.com/v1"
+export AI_GATEWAY_TOKEN="paste-your-token-here"
+export AI_MODEL="the-model-name-your-gateway-lists"
+
+curl -s "$AI_GATEWAY_URL/chat/completions" \
+  -H "Authorization: Bearer $AI_GATEWAY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"'"$AI_MODEL"'","messages":[{"role":"user","content":"Reply with OK"}]}'</code></pre></div>
+  <p class="note">On Windows PowerShell use <code>$env:AI_GATEWAY_TOKEN = "…"</code> and <code>Invoke-RestMethod</code>. Keep the token in environment variables or a git-ignored <code>.env</code> file, and in CI secrets for pipelines; never in a config file that's committed.</p>
+</div></section>
+
+<section id="agents" class="plane"><div class="wrap">
+  <h2>Setup A: Playwright's test agents in OpenCode, through the gateway</h2>
+  <p>OpenCode is an open-source coding agent that accepts any OpenAI-compatible provider, which makes it the easiest host for a company gateway. The same agents also run in Claude Code (Setup B) and in VS Code with Copilot, if your organisation allows custom models there.</p>
+  <ol class="steps">
+    <li>In an existing Playwright project, add the agent definitions:
+      <div class="code"><pre><code>npx playwright init-agents --loop=opencode</code></pre></div></li>
+    <li>Add the gateway as a provider in <code>opencode.json</code>, next to the Playwright MCP entry that <code>init-agents</code> created:
+      <div class="code"><pre><code>{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "gateway": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Company AI gateway",
+      "options": {
+        "baseURL": "https://ai-gateway.example.com/v1",
+        "apiKey": "{env:AI_GATEWAY_TOKEN}"
+      },
+      "models": { "your-model-name": { "name": "Model via gateway" } }
+    }
+  }
+}</code></pre></div></li>
+    <li>Start OpenCode in the project, pick the gateway model, and ask the <b>planner</b> to explore a page and write a plan into <code>specs/</code>. Review the plan, then ask the <b>generator</b> to turn it into tests.</li>
+    <li>Run the tests yourself. When one fails, ask the <b>healer</b> to fix it, then read the diff before accepting it.</li>
+  </ol>
+  <p class="note">Regenerate the agent definitions after each Playwright upgrade (<code>init-agents</code> again), so they pick up new tools. If the gateway needs a custom header, the provider's <code>options</code> can usually carry <code>headers</code>; check the OpenCode provider docs for your version.</p>
+</div></section>
+
+<section id="claude"><div class="wrap">
+  <h2>Setup B: Claude Code, if the gateway is Anthropic-compatible</h2>
+  <p>Claude Code can send its requests to an LLM gateway instead of directly to Anthropic. This works when the gateway exposes the Anthropic Messages format (many gateways, such as LiteLLM, can).</p>
+  <div class="code"><pre><code>export ANTHROPIC_BASE_URL="https://ai-gateway.example.com/anthropic"
+export ANTHROPIC_AUTH_TOKEN="$AI_GATEWAY_TOKEN"
+
+npx playwright init-agents --loop=claude     # creates .claude/agents/ and .mcp.json
+claude</code></pre></div>
+  <p>The planner, generator and healer then appear as Claude Code subagents, with the Playwright MCP server already configured. Check Claude Code's LLM gateway documentation for the variables your version expects.</p>
+</div></section>
+
+<section id="own" class="plane"><div class="wrap">
+  <h2>Setup C: your own agent, calling the gateway directly</h2>
+  <p>When no agent host can use the gateway, or you want full control over prompts, logging and limits, a small script can do the same job: the gateway decides, Playwright MCP acts. This uses the official OpenAI SDK, which works with any OpenAI-compatible endpoint.</p>
+  <div class="code"><pre><code>npm i -D openai @modelcontextprotocol/sdk tsx</code></pre></div>
+  <div class="code"><pre><code>// agent.ts: run with  npx tsx agent.ts
+import OpenAI from 'openai';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const llm = new OpenAI({
+  baseURL: process.env.AI_GATEWAY_URL,           // e.g. https://ai-gateway.example.com/v1
+  apiKey: process.env.AI_GATEWAY_TOKEN,          // sent as "Authorization: Bearer …"
+  // defaultHeaders: { 'api-key': process.env.AI_GATEWAY_TOKEN! },  // if your gateway wants a custom header
+});
+
+// Start the Playwright MCP server, limited to the sites the agent may open.
+const browser = new Client({ name: 'qa-agent', version: '1.0.0' });
+await browser.connect(new StdioClientTransport({
+  command: 'npx',
+  args: ['@playwright/mcp@latest', '--isolated', '--allowed-origins', 'https://www.saucedemo.com'],
+}));
+
+const { tools } = await browser.listTools();
+const toolList = tools.map(t =&gt; ({
+  type: 'function' as const,
+  function: { name: t.name, description: t.description ?? '', parameters: t.inputSchema },
+}));
+
+const messages: OpenAI.ChatCompletionMessageParam[] = [
+  { role: 'system', content: 'You are a QA engineer. Use the browser tools to carry out the task, then answer PASS or FAIL with the evidence you saw.' },
+  { role: 'user', content: 'Open https://www.saucedemo.com, log in as standard_user / secret_sauce, add the Sauce Labs Backpack to the cart, and check the cart badge shows 1.' },
+];
+
+for (let step = 0; step &lt; 25; step++) {             // hard limit on steps (and cost)
+  const res = await llm.chat.completions.create({ model: process.env.AI_MODEL!, messages, tools: toolList });
+  const reply = res.choices[0].message;
+  messages.push(reply);
+  if (!reply.tool_calls?.length) { console.log(reply.content); break; }   // finished
+
+  for (const call of reply.tool_calls) {
+    if (call.type !== 'function') continue;
+    console.log('→', call.function.name, call.function.arguments);       // your audit log
+    const result = await browser.callTool({ name: call.function.name, arguments: JSON.parse(call.function.arguments || '{}') });
+    messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result.content) });
+  }
+}
+await browser.close();</code></pre></div>
+  <p>Change the task to "write a Playwright test for what you just did and print it" and the same loop becomes a test generator. From here it's a short step to saving the output to <code>tests/</code> and opening a pull request.</p>
+  <p class="note">A starting sketch, not a product: add retries for gateway errors, a token budget, and redaction before anything is logged. If your gateway is Anthropic-format only, the same loop works with the Anthropic SDK and its <code>baseURL</code> option.</p>
+</div></section>
+
+<section id="runtime"><div class="wrap">
+  <h2>Setup D: AI steps inside a Playwright test</h2>
+  <p>Midscene.js plugs into Playwright Test as a fixture, so plain-language steps sit next to normal locators. Settings come from environment variables (variable names from Midscene's current model-config docs; older versions used <code>OPENAI_BASE_URL</code> and <code>OPENAI_API_KEY</code>):</p>
+  <div class="code"><pre><code># .env (git-ignored)
+MIDSCENE_MODEL_BASE_URL=https://ai-gateway.example.com/v1
+MIDSCENE_MODEL_API_KEY=your-gateway-token
+MIDSCENE_MODEL_NAME=a-vision-model-on-your-gateway
+MIDSCENE_MODEL_FAMILY=see-the-midscene-docs-for-your-model</code></pre></div>
+  <div class="code"><pre><code>// tests/fixture.ts
+import { test as base } from '@playwright/test';
+import type { PlayWrightAiFixtureType } from '@midscene/web/playwright';
+import { PlaywrightAiFixture } from '@midscene/web/playwright';
+
+export const test = base.extend&lt;PlayWrightAiFixtureType&gt;(PlaywrightAiFixture());
+
+// tests/cart.spec.ts
+import { expect } from '@playwright/test';
+import { test } from './fixture';
+
+test('cart badge, described in plain language', async ({ page, aiTap, aiQuery, aiAssert }) =&gt; {
+  await page.goto('https://www.saucedemo.com/inventory.html');     // logged in via storageState
+  await aiTap('the Add to cart button of the Sauce Labs Backpack');
+  const count = await aiQuery('number, the count shown on the shopping cart icon');
+  expect(count).toBe(1);                                            // a normal, deterministic check
+  await aiAssert('the backpack now shows a Remove button');
+});</code></pre></div>
+  <p>Stagehand works the same way in spirit: <code>await page.act('click the Submit button')</code> and <code>await page.extract(...)</code> with a schema, and its model config takes a <code>baseURL</code> and key for an OpenAI-compatible gateway. Its API changed between major versions, so follow the model-configuration page for the version you install.</p>
+  <div class="cols">
+    <div class="card"><h3>Where AI steps help</h3><ul><li>Exploratory smoke runs after a release lands</li><li>Reading values off a busy screen into structured data</li><li>A screen with no stable IDs, as a stop-gap</li></ul></div>
+    <div class="card"><h3>Where they don't belong</h3><ul><li>Release sign-off and audit evidence</li><li>Security access checks: a model must never decide whether access was granted</li><li>Anything that runs hundreds of times a night</li></ul></div>
+  </div>
+</div></section>
+
+<section id="guardrails" class="plane"><div class="wrap">
+  <h2>Guardrails before an agent touches a real application</h2>
+  <table class="stack">
+    <thead><tr><th>Risk</th><th>Guardrail</th></tr></thead>
+    <tbody>
+      <tr><td>Personal data sent to a model</td><td>Sandbox or preview tenants with synthetic data only. Confirm the gateway is approved for the data class. Never point an agent at production.</td></tr>
+      <tr><td>The agent clicks something it shouldn't</td><td>Limit sites with <code>--allowed-origins</code>, use test accounts with narrow security roles, and tell the agent which actions are off limits. Don't let it submit business processes unattended.</td></tr>
+      <tr><td>Tokens and passwords leak</td><td>Gateway token and test passwords in environment variables or a vault; mask them in logs. Never paste credentials into a prompt.</td></tr>
+      <tr><td>Plausible but wrong tests</td><td>Every generated or healed test goes through a pull request. Check that each assertion tests what the business cares about, not just what the page happened to show.</td></tr>
+      <tr><td>A healer that "fixes" a real bug</td><td>If a test fails because the app changed behaviour, the right fix may be a defect ticket, not a new locator. Review healer diffs with that in mind.</td></tr>
+      <tr><td>Runaway cost</td><td>A step limit per session, a token budget on the gateway, and one model call per step at most.</td></tr>
+      <tr><td>No audit trail</td><td>Log each tool call and the final answer (Setup C shows where). Save the Playwright trace with <code>--save-trace</code> when exploring.</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>Where to start</h2>
+  <ol class="steps">
+    <li><b>Check the gateway</b> with the curl test above, and find out whether it's OpenAI- or Anthropic-compatible and which models support tool calling.</li>
+    <li><b>Try Setup C on a demo site</b> such as Sauce Demo. It proves the gateway, tool calling and Playwright MCP work together, in under an hour.</li>
+    <li><b>Pick a host for the test agents</b>: OpenCode for an OpenAI-compatible gateway, Claude Code for an Anthropic-compatible one, or VS Code if your organisation allows custom models in Copilot.</li>
+    <li><b>Generate one small suite</b> against a sandbox, review every file, and compare the time spent with writing it by hand.</li>
+    <li><b>Add the healer to the release routine</b>: run the regression on the preview tenant, let the healer propose fixes for broken locators, and review them like any other pull request.</li>
+  </ol>
+</div></section>
+
+<section id="sources" class="plane"><div class="wrap">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://playwright.dev/docs/test-agents">Playwright test agents</a> (planner, generator, healer; <code>init-agents</code> with <code>--loop=vscode</code>, <code>claude</code> or <code>opencode</code>)</li>
+    <li><a href="https://playwright.dev/docs/getting-started-mcp">Playwright MCP: getting started</a> and <a href="https://playwright.dev/mcp/configuration/options">configuration options</a></li>
+    <li><a href="https://midscenejs.com/model-config">Midscene.js model configuration</a></li>
+    <li><a href="https://docs.stagehand.dev/configuration/models">Stagehand model configuration</a> and <a href="https://docs.stagehand.dev/examples/custom_llms">custom LLMs</a></li>
+    <li><a href="https://opencode.ai/docs/providers/">OpenCode providers</a>, <a href="https://docs.anthropic.com/en/docs/claude-code/llm-gateway">Claude Code LLM gateway configuration</a></li>
+    <li><a href="https://github.com/openai/openai-node">OpenAI Node SDK</a> and the <a href="https://github.com/modelcontextprotocol/typescript-sdk">MCP TypeScript SDK</a></li>
+  </ul>
+  <p class="note">Written December 2026. Agent tooling changes quickly; treat the configuration snippets as starting points and confirm them against each project's current docs and your gateway's documentation.</p>
+</div></section>
+</main>
+
+
+<footer class="wrap"><a href="../">← All notes</a> · ERP test automation notes</footer>
+
+<script>
+{
+  document.querySelectorAll('.code').forEach(box => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(box.querySelector('code').textContent); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => b.textContent = 'Copy', 1800);
+    });
+    box.prepend(b);
+  });
+}
+</script>
+</body>
+</html>
