@@ -117,11 +117,64 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#next">30-day plan</a>
+  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
 </div></nav>
 
 <main>
-<section id="install"><div class="wrap">
+<section id="path"><div class="wrap">
+  <h2>How to use these notes: four stages</h2>
+  <p>This page follows the order of the Playwright Kickstart course by Zuhair Radzi: a short class on a demo shop, a week of small daily exercises, then reading a full enterprise framework built on the same demo sites. The last stage moves to Workday. Skipping ahead is tempting when you already know automation. Don't: stage 3 only makes sense once stages 1 and 2 feel easy.</p>
+  <figure>
+    <svg viewBox="0 0 900 230" role="img" aria-label="Four stages: Kickstart class on Sauce Demo, a 7-day practice plan, reading the enterprise showcase framework tag by tag, then the Workday playbook in a sandbox" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r5"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="23"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r5)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="50" width="190" height="110" rx="8" fill="#a5d8ff"/>
+        <rect x="243" y="50" width="190" height="110" rx="8" fill="#b2f2bb"/>
+        <rect x="466" y="50" width="190" height="110" rx="8" fill="#d0bfff"/>
+        <rect x="689" y="50" width="190" height="110" rx="8" fill="#ffe600"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="115" y="80" font-weight="700">1 · Kickstart class</text>
+        <text x="115" y="106" font-size="14">Sauce Demo shop</text>
+        <text x="115" y="126" font-size="14">one spec file</text>
+        <text x="115" y="146" font-size="14">open, find, act, assert</text>
+        <text x="338" y="80" font-weight="700">2 · 7-day practice</text>
+        <text x="338" y="106" font-size="14">the-internet site</text>
+        <text x="338" y="126" font-size="14">one small test a day</text>
+        <text x="338" y="146" font-size="14">checkboxes, waits, alerts</text>
+        <text x="561" y="80" font-weight="700">3 · Showcase repo</text>
+        <text x="561" y="106" font-size="14">same sites, full framework</text>
+        <text x="561" y="126" font-size="14">read it tag by tag</text>
+        <text x="561" y="146" font-size="14">pages, data, API, CI</text>
+        <text x="784" y="80" font-weight="700">4 · Workday</text>
+        <text x="784" y="106" font-size="14">sandbox tenant only</text>
+        <text x="784" y="126" font-size="14">same shape, your IDs</text>
+        <text x="784" y="146" font-size="14">security matrix, RaaS</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a5)">
+        <path d="M212 105 L239 105"/><path d="M435 105 L462 105"/><path d="M658 105 L685 105"/>
+      </g>
+      <g fill="currentColor" font-size="14" text-anchor="middle">
+        <text x="115" y="34">week 1</text><text x="338" y="34">week 2</text><text x="561" y="34">week 3</text><text x="784" y="34">week 4 onwards</text>
+        <text x="115" y="190">this page: install to first tests</text>
+        <text x="338" y="190">this page: practice plan</text>
+        <text x="561" y="190">this page: enterprise framework</text>
+        <text x="784" y="190">the Workday playbook</text>
+      </g>
+    </svg>
+    <figcaption>Each stage uses the same demo sites as the one before, so you only learn one new thing at a time: first the language, then the habits, then the framework, then the real system.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>Course material</h3><p>The class slides, the locators and assertions cheat sheet and the 7-day practice plan come from the Kickstart course. This page summarises them in its own words and adds the UiPath and Workday angle.</p></div>
+    <div class="card"><h3>Reference framework</h3><p><a href="https://github.com/zuhairradzi/playwright-enterprise-showcase">zuhairradzi/playwright-enterprise-showcase</a> (MIT licence) is the "after" picture: the same Sauce Demo tests in an enterprise structure. Its git tags show it being built one layer at a time.</p></div>
+    <div class="card"><h3>Your own repo</h3><p>Type every exercise yourself into your own project and push it to GitHub. Copying finished code teaches far less than writing it, breaking it and reading the error.</p></div>
+  </div>
+</div></section>
+
+<section id="install" class="plane"><div class="wrap">
   <h2>Install three things: Node.js, VS Code and Git</h2>
   <p>Playwright for TypeScript runs on Node.js, the JavaScript runtime. VS Code is the editor, playing the role UiPath Studio plays today. Git keeps the history of your tests and connects them to GitHub.</p>
   <table class="stack">
@@ -139,7 +192,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
   </div>
 </div></section>
 
-<section id="create" class="plane"><div class="wrap">
+<section id="create"><div class="wrap">
   <h2>Create a project with one command</h2>
   <p>Open a terminal in an empty folder (in VS Code: Terminal, New Terminal) and run the installer. It asks four questions; the defaults are right for you.</p>
   <div class="code"><pre><code>mkdir my-first-playwright
@@ -193,7 +246,7 @@ npm init playwright@latest</code></pre></div>
   </figure>
 </div></section>
 
-<section id="run"><div class="wrap">
+<section id="run" class="plane"><div class="wrap">
   <h2>Run the example tests three ways</h2>
   <p>The installer adds an example test that opens playwright.dev and checks its title. Run it before writing anything, to prove the setup works.</p>
   <div class="cols">
@@ -205,8 +258,9 @@ npx playwright show-report</code></pre></div></div>
   <p>By default each test runs once per browser project (Chromium, Firefox, WebKit), so one example becomes several results. To run just one browser while learning: <code>npx playwright test --project=chromium</code>.</p>
 </div></section>
 
-<section id="anatomy" class="plane"><div class="wrap">
+<section id="anatomy"><div class="wrap">
   <h2>Anatomy of a test: four ideas carry everything</h2>
+  <p>Every UI test is the same four moves: <b>open</b> a page, <b>find</b> an element with a locator, <b>act</b> on it (click, fill, check) and <b>assert</b> what should now be true. If a test is hard to read, label its lines with those four words and the problem usually shows.</p>
   <figure>
     <svg viewBox="0 0 900 290" role="img" aria-label="An annotated nine-line Playwright test showing test and page, await, locator, action and web-first assertion" font-family="Kalam, 'Comic Sans MS', cursive" font-size="14">
       <defs>
@@ -239,11 +293,12 @@ npx playwright show-report</code></pre></div></div>
   </figure>
   <div class="cols">
     <div class="card"><h3>Locators to learn first</h3><ul><li><code>getByRole('button', { name: 'Save' })</code>: how a user or screen reader sees it. Try this first.</li><li><code>getByLabel('Email')</code>: form fields by their label</li><li><code>getByPlaceholder('Search')</code></li><li><code>getByText('Welcome')</code></li><li><code>getByTestId('todo-title')</code>: a test ID attribute (Workday's <code>data-automation-id</code>)</li></ul></div>
-    <div class="card"><h3>Assertions to learn first</h3><ul><li><code>toBeVisible()</code> / <code>toBeHidden()</code></li><li><code>toHaveText('…')</code> / <code>toContainText('…')</code></li><li><code>toHaveValue('…')</code> for inputs</li><li><code>toHaveCount(3)</code> for lists</li><li><code>toHaveURL(/dashboard/)</code> and <code>toHaveTitle(/Playwright/)</code></li></ul></div>
+    <div class="card"><h3>Assertions to learn first</h3><ul><li><code>toBeVisible()</code> / <code>toBeHidden()</code></li><li><code>toHaveText('…')</code> / <code>toContainText('…')</code></li><li><code>toHaveValue('…')</code> for inputs</li><li><code>toHaveCount(3)</code> for lists</li><li><code>toHaveURL(/dashboard/)</code> and <code>toHaveTitle(/Playwright/)</code></li><li><code>toBeChecked()</code> for checkboxes and radio buttons</li><li>Put <code>.not</code> in front for the opposite: <code>expect(page).not.toHaveURL(/inventory/)</code></li><li>One slow check: <code>toBeVisible({ timeout: 10_000 })</code>, without raising the timeout for every test</li></ul></div>
+    <div class="card"><h3>When a locator matches several</h3><ul><li><code>.filter({ hasText: 'Backpack' })</code>: keep the row or card that contains this text, then look inside it</li><li><code>.first()</code>, <code>.last()</code>, <code>.nth(2)</code>: fine for practice, fragile on real screens</li><li><code>await list.count()</code> and <code>await list.all()</code> to loop over every match</li><li>No role or label to use? A test attribute in CSS: <code>page.locator('[data-test="error"]')</code></li><li>Avoid absolute XPath (<code>/html/body/div[2]/…</code>): it breaks on the first layout change</li></ul></div>
   </div>
 </div></section>
 
-<section id="first"><div class="wrap">
+<section id="first" class="plane"><div class="wrap">
   <h2>Your first tests: a UI test and an API test</h2>
   <p>Practise on sites built for it. <a href="https://demo.playwright.dev/todomvc">demo.playwright.dev/todomvc</a> is Playwright's own demo app, and <a href="https://jsonplaceholder.typicode.com">JSONPlaceholder</a> is a free fake REST API. Leave your company's applications alone until these feel easy, and even then use a sandbox.</p>
   <h3>Create <code>tests/todo.spec.ts</code></h3>
@@ -298,6 +353,79 @@ test('API: create a post @api', async ({ request }) =&gt; {
 npx playwright test --grep @api               # only tests tagged @api
 npx playwright test tests/todo.spec.ts:7      # the test on line 7</code></pre></div>
   <p class="note">JSONPlaceholder pretends to save: the create call returns 201 but nothing is stored. That's fine for practice. Exercise: make one assertion fail on purpose, then read the error and the report. Learning to read failures is half the job.</p>
+</div></section>
+
+<section id="practice"><div class="wrap">
+  <h2>Practice plan: the class exercises, then seven days</h2>
+  <p>Two public practice sites cover almost every beginner skill. <a href="https://www.saucedemo.com">Sauce Demo</a> is a small shop with a login, product list and cart; the test user names and password are printed on its login page. <a href="https://the-internet.herokuapp.com">The Internet</a> is a collection of awkward page elements: checkboxes, dropdowns, slow-loading content and browser alerts. Put the exercises in one file, for example <code>tests/practice.spec.ts</code>, and run one at a time while learning.</p>
+  <h3>Class exercises on Sauce Demo</h3>
+  <div class="code"><pre><code>import { test, expect, type Page } from '@playwright/test';
+
+// A plain helper function: the first step towards a page object.
+async function login(page: Page, user: string, password: string) {
+  await page.goto('https://www.saucedemo.com/');                       // open
+  await page.getByPlaceholder('Username').fill(user);                   // find + act
+  await page.getByPlaceholder('Password').fill(password);
+  await page.getByRole('button', { name: 'Login' }).click();
+}
+
+test('logs in and sees the product list', async ({ page }) =&gt; {
+  await login(page, 'standard_user', 'secret_sauce');
+  await expect(page).toHaveURL(/inventory\.html/);                     // assert
+  await expect(page.getByText('Products', { exact: true })).toBeVisible();
+});
+
+test('refuses a wrong password', async ({ page }) =&gt; {
+  await login(page, 'standard_user', 'not-the-password');
+  await expect(page.locator('[data-test="error"]')).toContainText('do not match');
+  await expect(page).not.toHaveURL(/inventory/);
+});
+
+test('adds the backpack to the cart', async ({ page }) =&gt; {
+  await login(page, 'standard_user', 'secret_sauce');
+  const backpack = page.locator('.inventory_item').filter({ hasText: 'Sauce Labs Backpack' });
+  await backpack.getByRole('button', { name: 'Add to cart' }).click();
+
+  await expect(backpack.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await expect(page.locator('.shopping_cart_badge')).toHaveText('1');
+});</code></pre></div>
+  <p class="note">A demo password in a practice file is fine. A real one never is: from the enterprise stage onwards, passwords come from <code>.env</code> locally and from GitHub Secrets in CI.</p>
+  <div class="cols">
+    <div class="card"><h3>Break it on purpose</h3><p>Change one thing at a time and read what Playwright says: a wrong placeholder (timeout), <code>'Product'</code> without <code>exact</code> (strict mode, two matches), a missing <code>await</code> (closed page or a test that passes too early), a wrong badge count (Expected vs Received). Then open the trace for each.</p></div>
+    <div class="card"><h3>Stretch tasks</h3><ul><li>Sort by price, low to high, and check the first price is the lowest</li><li>Finish a checkout and assert the thank-you message</li><li>Loop over three products in an array: one test per product</li><li>Log in as <code>problem_user</code> and find what's broken</li><li>Homework: log out through the menu and land back on the login page</li></ul></div>
+  </div>
+
+  <h3>Seven days on The Internet</h3>
+  <p>One short test a day, about 20 minutes each. Name them <code>day 1 …</code> to <code>day 7 …</code> and run a single day with <code>npx playwright test practice.spec.ts -g "day 3" --headed</code>.</p>
+  <table class="stack">
+    <thead><tr><th>Day</th><th>Page</th><th>What you practise</th><th>The key line</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>/login</code></td><td>Log in with the user shown on the page; check the green message and the <code>/secure</code> URL</td><td><code>expect(page.locator('#flash')).toContainText('secure area')</code></td></tr>
+      <tr><td>2</td><td><code>/login</code></td><td>A negative test: wrong password, error message, URL unchanged</td><td><code>expect(page).not.toHaveURL(/secure/)</code></td></tr>
+      <tr><td>3</td><td><code>/checkboxes</code></td><td>Tick the first box, untick the last, check both states</td><td><code>expect(boxes.first()).toBeChecked()</code></td></tr>
+      <tr><td>4</td><td><code>/dropdown</code></td><td>Choose an option by its visible text, assert by its value</td><td><code>selectOption('Option 2')</code> then <code>toHaveValue('2')</code></td></tr>
+      <tr><td>5</td><td><code>/dynamic_loading/1</code></td><td>Wait for slow content without a sleep</td><td><code>toHaveText('Hello World!', { timeout: 10_000 })</code></td></tr>
+      <tr><td>6</td><td><code>/javascript_alerts</code></td><td>Accept a browser alert, then check the result text</td><td><code>page.once('dialog', d =&gt; d.accept())</code> before the click</td></tr>
+      <tr><td>7</td><td>Sauce Demo</td><td>The class homework: log out through the side menu</td><td><code>getByRole('button', { name: 'Open Menu' })</code></td></tr>
+    </tbody>
+  </table>
+  <div class="code"><pre><code>test('day 5: waits for slow content without sleeping', async ({ page }) =&gt; {
+  await page.goto('https://the-internet.herokuapp.com/dynamic_loading/1');
+  await page.getByRole('button', { name: 'Start' }).click();
+  // No waitForTimeout: the assertion keeps retrying for up to 10 seconds.
+  await expect(page.locator('#finish')).toHaveText('Hello World!', { timeout: 10_000 });
+});
+
+test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
+  await page.goto('https://the-internet.herokuapp.com/javascript_alerts');
+  page.once('dialog', dialog =&gt; dialog.accept());          // register BEFORE the click
+  await page.getByRole('button', { name: 'Click for JS Alert' }).click();
+  await expect(page.locator('#result')).toHaveText('You successfully clicked an alert');
+});</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Stretch goals for the week</h3><ul><li>Day 3 again, with a <code>for</code> loop over <code>await boxes.all()</code></li><li>Day 5 on <code>/dynamic_loading/2</code>, where the element doesn't exist until it loads</li><li>Day 6 with the confirm box, using <code>dismiss()</code></li></ul></div>
+    <div class="card"><h3>Why these matter for Workday</h3><p>Day 4 is Workday's prompts in miniature, day 5 is every slow Workday page, and day 6 is the browser pop-up you'll meet in some business processes. Get them right on a demo site, where a failure costs nothing.</p></div>
+  </div>
 </div></section>
 
 <section id="codegen" class="plane"><div class="wrap">
@@ -367,6 +495,11 @@ npx playwright test tests/todo.spec.ts:7      # the test on line 7</code></pre><
       <tr><td><code>Executable doesn't exist … run npx playwright install</code></td><td>Browsers aren't downloaded for this Playwright version</td><td><code>npx playwright install</code> (or use <code>channel: 'msedge'</code>)</td></tr>
       <tr><td><code>Target page, context or browser has been closed</code></td><td>The test ended while a step was still running: almost always a missing <code>await</code></td><td>Put <code>await</code> before every action and every <code>expect</code> on a locator</td></tr>
       <tr><td>A test passes but checks nothing</td><td>Missing <code>await</code> before <code>expect(…)</code>, or no assertion at all</td><td>Every test ends with at least one awaited <code>expect</code></td></tr>
+      <tr><td><code>Expected: "1"</code> / <code>Received: "2"</code></td><td>The assertion ran and the value was different</td><td>Read both lines carefully: often an extra space, different capitals, or leftover data from an earlier run</td></tr>
+      <tr><td>Test shown in grey, marked skipped</td><td>A <code>test.skip</code> or <code>test.fixme</code> was left in</td><td>Change it back to <code>test(</code> to run it again</td></tr>
+      <tr><td>Red squiggle under <code>test</code> or <code>expect</code> in VS Code</td><td>The import line at the top is missing or misspelt</td><td><code>import { test, expect } from '@playwright/test';</code></td></tr>
+      <tr><td>A confirm box always seems to choose Cancel</td><td>With no dialog handler, Playwright dismisses dialogs by itself</td><td>Register <code>page.once('dialog', d =&gt; d.accept())</code> before the click that opens it</td></tr>
+      <tr><td>Passes locally with a sleep, fails in CI</td><td><code>waitForTimeout</code> guessed a time that's too short on a slower machine</td><td>Delete the sleep and wait with an <code>expect</code> on what you're waiting for</td></tr>
       <tr><td><code>Cannot find module '@playwright/test'</code></td><td>Packages not installed in this folder</td><td><code>npm install</code> (or <code>npm ci</code>) in the project folder</td></tr>
     </tbody>
   </table>
@@ -388,17 +521,24 @@ git push -u origin main</code></pre></div></li>
     <li>Open the run and download the <b>playwright-report</b> artifact to see the same HTML report you get locally.</li>
     <li>Break a test on purpose, push, and practise reading the failure from CI. That's the daily routine of a test engineer.</li>
   </ol>
+  <div class="cols">
+    <div class="card"><h3>Git asks for a password</h3><p>Your GitHub account password won't work for git over HTTPS. Sign in through GitHub Desktop or VS Code's Source Control panel (Commit, then Sync), use a personal access token, or set up an SSH key as in the commands above.</p></div>
+    <div class="card"><h3>Started from a class repo?</h3><p>Keep the original as <code>upstream</code> and push to your own repo:</p><div class="code"><pre><code>git remote rename origin upstream
+git remote add origin &lt;your repo URL&gt;
+git push -u origin HEAD:main</code></pre></div></div>
+  </div>
   <p class="note">Keep secrets out of the repo from day one: <code>.env</code> files stay in <code>.gitignore</code>, and passwords go in the repo's Settings, then Secrets and variables, then Actions.</p>
 </div></section>
 
 <section id="habits" class="plane"><div class="wrap">
-  <h2>Five habits to build from the first test</h2>
+  <h2>Six habits to build from the first test</h2>
   <div class="cols">
     <div class="card"><h3>1. Await everything</h3><p>Every action and every assertion on a page starts with <code>await</code>. This is the one new concept compared with UiPath, where activities always wait for each other.</p></div>
     <div class="card"><h3>2. No fixed waits</h3><p>Never <code>page.waitForTimeout(3000)</code>. Wait for something specific, usually with an <code>expect</code>. It's the Delay activity's bad habit, now visible in code review.</p></div>
     <div class="card"><h3>3. User-facing locators</h3><p>Role, label, text or a test ID. Avoid long CSS or XPath paths and positions like <code>.nth(3)</code>; they break when the layout changes.</p></div>
     <div class="card"><h3>4. One behaviour per test</h3><p>Short tests that set up their own data and don't depend on each other. They can then run in any order and in parallel.</p></div>
     <div class="card"><h3>5. Assert the outcome</h3><p>End every test by checking what the user or business would check: a message, a value, a new row. A test without <code>expect</code> only proves that nothing crashed.</p></div>
+    <div class="card"><h3>6. AI drafts, you decide</h3><p>An AI assistant can write a first test or guess a locator in seconds. You still run it, read the trace and decide whether the assertion checks what the business cares about. A guessed locator that passes today can break next release.</p></div>
   </div>
 </div></section>
 
@@ -445,21 +585,99 @@ git push -u origin main</code></pre></div></li>
   <p class="note">Repos checked December 2026.</p>
 </div></section>
 
-<section id="next"><div class="wrap">
+<section id="showcase"><div class="wrap">
+  <h2>From practice file to enterprise framework</h2>
+  <p>A practice file has hard-coded URLs, passwords and data, everything in one place, and terminal output as the only report. That's right for learning and wrong for a team. <a href="https://github.com/zuhairradzi/playwright-enterprise-showcase">playwright-enterprise-showcase</a> takes the same Sauce Demo tests, plus API tests on Restful Booker, and rebuilds them with every layer a mature team uses, each file short and starting with a comment that explains why it exists. It's the structure the <a href="../workday-uipath-vs-playwright/#structure">Workday playbook</a> recommends, in working code you can run.</p>
+  <figure>
+    <svg viewBox="0 0 900 290" role="img" aria-label="Framework layers: config and test data feed fixtures and data loaders; fixtures build page objects and API clients; specs use them and own the assertions; every run produces reports, which CI publishes" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r6"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="29"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r6)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="40" width="150" height="76" rx="8" fill="#e9ecef"/>
+        <rect x="20" y="170" width="150" height="76" rx="8" fill="#e9ecef"/>
+        <rect x="200" y="40" width="150" height="76" rx="8" fill="#a5d8ff"/>
+        <rect x="200" y="170" width="150" height="76" rx="8" fill="#a5d8ff"/>
+        <rect x="380" y="40" width="150" height="76" rx="8" fill="#b2f2bb"/>
+        <rect x="380" y="170" width="150" height="76" rx="8" fill="#b2f2bb"/>
+        <rect x="560" y="105" width="150" height="76" rx="8" fill="#ffe600"/>
+        <rect x="740" y="40" width="140" height="76" rx="8" fill="#d0bfff"/>
+        <rect x="740" y="170" width="140" height="76" rx="8" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="95" y="72" font-weight="700">config/</text><text x="95" y="94" font-size="13">ENV, .env, checks</text>
+        <text x="95" y="202" font-weight="700">test-data/</text><text x="95" y="224" font-size="13">JSON, CSV per ENV</text>
+        <text x="275" y="72" font-weight="700">fixtures/</text><text x="275" y="94" font-size="13">fresh objects per test</text>
+        <text x="275" y="202" font-weight="700">data/</text><text x="275" y="224" font-size="13">loaders, factories</text>
+        <text x="455" y="72" font-weight="700">pages/</text><text x="455" y="94" font-size="13">locators + actions</text>
+        <text x="455" y="202" font-weight="700">api/</text><text x="455" y="224" font-size="13">clients + schemas</text>
+        <text x="635" y="137" font-weight="700">tests/, features/</text><text x="635" y="159" font-size="13">intent + expect</text>
+        <text x="810" y="72" font-weight="700">reports</text><text x="810" y="94" font-size="13">HTML, Allure, JUnit</text>
+        <text x="810" y="202" font-weight="700">CI</text><text x="810" y="224" font-size="13">PR, nightly, manual</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a6)">
+        <path d="M172 78 L196 78"/><path d="M172 208 L196 208"/>
+        <path d="M352 78 L376 78"/><path d="M352 100 L378 176"/>
+        <path d="M532 84 L558 120"/><path d="M532 200 L558 166"/>
+        <path d="M275 248 L275 272 L635 272 L635 185"/>
+        <path d="M712 128 L738 90"/><path d="M810 118 L810 166"/>
+      </g>
+      <g fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="275" y="24">configuration decides where and how</text>
+        <text x="635" y="90">specs decide what</text>
+        <text x="810" y="24">same reports locally and in CI</text>
+      </g>
+    </svg>
+    <figcaption>Read it left to right. Page objects and API clients never assert; only specs do, so a failure always points at the test that owns the expectation. Redrawn from the architecture chart in the repo's README.</figcaption>
+  </figure>
+
+  <h3>Read it tag by tag, not all at once</h3>
+  <p>The repo's git tags each add one layer. Clone it, check out a tag, read the files it added, then move on. You can also compare two tags with <code>git diff --stat pw-b3-data pw-b4-api-hybrid</code>.</p>
+  <div class="code"><pre><code>git clone https://github.com/zuhairradzi/playwright-enterprise-showcase.git
+cd playwright-enterprise-showcase
+git checkout pw-b1-skeleton        # "detached HEAD" is normal: you're only reading
+git checkout main                  # always come back here, then npm ci before running tests</code></pre></div>
+  <table class="stack">
+    <thead><tr><th>Tag</th><th>What it adds</th><th>Open first</th><th>For your Workday suite</th></tr></thead>
+    <tbody>
+      <tr><td><code>pw-b1-skeleton</code></td><td>Config, environments, <code>.env.example</code>, first smoke tests</td><td><code>config/environments.ts</code></td><td>One <code>ENV</code> switch for Sandbox, Preview and Implementation tenants</td></tr>
+      <tr><td><code>pw-b2-pom</code></td><td>Page objects, a header component, fixtures, a login setup project</td><td><code>pages/login.page.ts</code></td><td>Workday page objects built on <code>data-automation-id</code>; log in once per persona</td></tr>
+      <tr><td><code>pw-b3-data</code></td><td>JSON and CSV test data per environment, loaders, factories, data-driven tests</td><td><code>test-data/users.json</code></td><td>Worker IDs and personas per tenant; add a row, get a test</td></tr>
+      <tr><td><code>pw-b4-api-hybrid</code></td><td>API clients with schema checks, curl logging, hybrid UI + API tests</td><td><code>api/base-api.client.ts</code></td><td>RaaS and REST clients; set data up by API, check it in the UI</td></tr>
+      <tr><td><code>pw-b5-bdd</code></td><td>Gherkin features on the same fixtures</td><td><code>features/ui/login.feature</code></td><td>Optional: readable scenarios for the HR or security team</td></tr>
+      <tr><td><code>pw-b6-reporting</code></td><td>Reporters, Allure, a summary reporter, a <code>@step</code> decorator</td><td><code>config/reporting.ts</code></td><td>Evidence for release sign-off</td></tr>
+      <tr><td><code>pw-b7-ci</code></td><td>PR smoke gate, nightly sharded regression, manual run with drop-downs</td><td><code>.github/workflows/pr.yml</code></td><td>The manual run is the self-service button for the security team</td></tr>
+      <tr><td><code>pw-b8-quality</code></td><td>Pre-commit hook, lint-staged, a retry analyzer, the full README</td><td><code>fixtures/retry-analyzer.ts</code></td><td>Stops slow-tenant retries from hiding real failures</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cols">
+    <div class="card"><h3>House rules worth copying</h3><ul><li>Page objects never assert; specs do</li><li>Test data comes from files and factories, never typed inline</li><li>Secrets only from <code>.env</code> or CI secrets, masked in every report</li><li>Every API call logged as a curl command in the report</li><li>Smoke suite under 3 minutes on every pull request</li><li>A failure attaches screenshot, trace, video and console log</li></ul></div>
+    <div class="card"><h3>Its flaky-test policy</h3><p>No retries locally, so you see failures at once. On CI, one retry, used only when the first failure was infrastructure: a network error, a 502/503/504, or a page that never loaded. A failed assertion is never retried. <code>waitForTimeout</code> is a lint error. For Workday, where tenants can be slow during a release window, this keeps real defects red instead of turning them into green "flaky" passes.</p></div>
+    <div class="card"><h3>Parallel safety</h3><p>Tests run fully parallel, so each one creates its own uniquely named data, cleans it up afterwards and finds records by their unique key, never by position or count. On a shared Workday sandbox this matters even more: other testers are changing the same tenant.</p></div>
+  </div>
+  <p class="note">MIT licence: you may reuse its code with the copyright notice kept. Use its structure as a template for your own repo, and swap Sauce Demo for your Workday pages one layer at a time.</p>
+</div></section>
+
+<section id="next" class="plane"><div class="wrap">
   <h2>Your first 30 days</h2>
   <ol class="steps">
-    <li><b>Week 1: setup and basics.</b> Everything on this page: install, run the examples, write the TodoMVC and API tests, push to GitHub and see CI go green.</li>
-    <li><b>Week 2: locators and assertions.</b> Use codegen on two or three practice sites and rewrite what it records by hand. Read the Playwright docs on locators and assertions end to end.</li>
-    <li><b>Week 3: structure.</b> Add a page object for TodoMVC, a <code>beforeEach</code>, test data in a JSON file and tags. Make one test fail and fix it using only the trace.</li>
-    <li><b>Week 4: your real system, safely.</b> With permission, write three read-only tests against a sandbox (log in, search, open a record), then follow the <a href="../workday-uipath-vs-playwright/">Workday playbook</a> for structure, API tests and the security matrix.</li>
+    <li><b>Week 1: setup and the class.</b> Install, run the examples, write the TodoMVC and API tests, then the Sauce Demo class exercises. Push to GitHub and see CI go green.</li>
+    <li><b>Week 2: the 7-day practice plan.</b> One test a day on The Internet, then the stretch goals. Use codegen and Pick locator to check your locators, and rewrite what it records by hand.</li>
+    <li><b>Week 3: structure.</b> Read the showcase tags <code>pw-b1</code> to <code>pw-b3</code>, then refactor your Sauce Demo tests the same way: page objects, fixtures, data in JSON, tags. Make one test fail and fix it using only the trace.</li>
+    <li><b>Week 4: API, reports, CI, then your real system.</b> Read tags <code>pw-b4</code> to <code>pw-b8</code>. Then, with permission, write three read-only tests against a Workday sandbox (log in, search, open a record) and follow the <a href="../workday-uipath-vs-playwright/">Workday playbook</a> for API tests and the security matrix.</li>
   </ol>
 </div></section>
 
-<section id="sources" class="plane"><div class="wrap">
-  <h2>Official resources</h2>
+<section id="sources"><div class="wrap">
+  <h2>Resources</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Installation</a>, <a href="https://playwright.dev/docs/writing-tests">writing tests</a>, <a href="https://playwright.dev/docs/running-tests">running and debugging</a>, <a href="https://playwright.dev/docs/codegen-intro">generating tests</a>, <a href="https://playwright.dev/docs/trace-viewer-intro">trace viewer</a>, <a href="https://playwright.dev/docs/ci-intro">CI with GitHub Actions</a></li>
     <li><a href="https://playwright.dev/docs/locators">Locators</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/best-practices">best practices</a>, <a href="https://playwright.dev/docs/getting-started-vscode">the VS Code extension</a></li>
+    <li>Playwright Kickstart by Zuhair Radzi: intro class slides, the locators and assertions cheat sheet, and the 7-day practice plan. The practice plan and exercises on this page are based on them, rewritten in this note's own words.</li>
+    <li><a href="https://github.com/zuhairradzi/playwright-enterprise-showcase">zuhairradzi/playwright-enterprise-showcase</a> (MIT), read December 2026 at the <code>pw-b9-instructor-guide</code> tag</li>
+    <li>Practice sites: <a href="https://www.saucedemo.com">Sauce Demo</a>, <a href="https://the-internet.herokuapp.com">The Internet</a>, <a href="https://demo.playwright.dev/todomvc">TodoMVC</a>, <a href="https://jsonplaceholder.typicode.com">JSONPlaceholder</a></li>
     <li><a href="https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html">TypeScript in 5 minutes</a> and the <a href="https://nodejs.org/en/download">Node.js downloads</a></li>
   </ul>
   <p class="note">Written December 2026. Commands and defaults (for example the 5-second assertion timeout and the questions the installer asks) can change between Playwright versions; the official docs are the reference.</p>
