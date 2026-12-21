@@ -70,7 +70,8 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </head>
 <body>
 
-<header class="wrap" id="summary">
+<div class="wrap" style="padding-top:20px;font-size:15px"><a href="../">← All notes</a></div>
+<header class="wrap" id="summary" style="padding-top:20px">
   <h1>UiPath to Playwright: a Workday release-testing playbook</h1>
   <p class="lede">Your ten years of UiPath already cover most of what Playwright asks for: selectors, reusable components, data-driven runs, retries, orchestration. What changes is the medium. You write code, keep it in Git, run it in CI, and test Workday's APIs directly rather than through the screen.</p>
   <div class="verdict">
@@ -583,7 +584,7 @@ export class WorkdayShell {
     <thead><tr><th>Target</th><th>UiPath selector</th><th>Playwright locator</th></tr></thead>
     <tbody>
       <tr><td>Workday Submit button</td><td><code>&lt;webctrl tag='BUTTON' aaname='Submit' /&gt;</code></td><td><code>page.getByRole('button', { name: 'Submit', exact: true })</code></td></tr>
-      <tr><td>Workday global search</td><td>Target with the search box's automation ID, if UI Explorer lists it</td><td><code>page.getByTestId('globalSearchInput')</code></td></tr>
+      <tr><td>Workday global search</td><td><code>&lt;webctrl data-automation-id='globalSearchInput' tag='INPUT' /&gt;</code></td><td><code>page.getByTestId('globalSearchInput')</code></td></tr>
       <tr><td>Salesforce field</td><td>Anchor: label "Account Name" plus the input next to it</td><td><code>page.getByLabel('Account Name')</code></td></tr>
       <tr><td>Row by business key</td><td><code>&lt;webctrl tag='TR' innertext='*{{EmployeeId}}*' /&gt;</code></td><td><code>page.getByRole('row').filter({ hasText: employeeId })</code></td></tr>
       <tr><td>Button inside that row</td><td>Find Element on the row, then a partial selector from it</td><td><code>…filter({ hasText: employeeId }).getByRole('button', { name: /actions/i })</code></td></tr>
@@ -591,6 +592,41 @@ export class WorkdayShell {
     </tbody>
   </table>
   <p class="note">Selectors in UiPath vary by version and design mode (classic or modern). Automation IDs in Workday and labels in Salesforce depend on your tenant or org and its language. Confirm each one in UI Explorer or Playwright's "Pick locator" before relying on it.</p>
+
+  <h3>Workday automation IDs seen in real projects</h3>
+  <p>These IDs come from public Workday automation repos in UiPath, Selenium, Playwright and Puppeteer (listed below). Several of them were seen in more than one project, which makes them good candidates for your page objects. UiPath can target them directly too: one UiPath Workday project uses <code>&lt;webctrl data-automation-id='responsiveMonikerInput' tag='DIV' /&gt;</code> in its Object Repository.</p>
+  <table class="stack">
+    <thead><tr><th>Automation ID</th><th>What it is</th><th>Playwright</th></tr></thead>
+    <tbody>
+      <tr><td><code>goButton</code></td><td>Sign-in button on the native login page</td><td><code>getByTestId('goButton')</code></td></tr>
+      <tr><td><code>globalSearchInput</code></td><td>The search box at the top of every page</td><td><code>getByTestId('globalSearchInput')</code></td></tr>
+      <tr><td><code>promptOption</code></td><td>An option in a prompt's popup list; the most common ID across all the repos</td><td><code>getByTestId('promptOption').filter({ hasText: value })</code></td></tr>
+      <tr><td><code>responsiveMonikerInput</code></td><td>A prompt field, holding the selected value as a "pill"</td><td><code>getByTestId('responsiveMonikerInput')</code>, scoped to the field</td></tr>
+      <tr><td><code>multiselectInputContainer</code></td><td>Container of a prompt that accepts several values</td><td>scope first, then type and pick a <code>promptOption</code></td></tr>
+      <tr><td><code>pageHeaderTitleText</code></td><td>The title of the current task or page</td><td><code>expect(getByTestId('pageHeaderTitleText')).toHaveText('Hire Employee')</code></td></tr>
+      <tr><td><code>relatedActionsButton</code></td><td>The "…" Related Actions button next to a worker or object</td><td><code>getByTestId('relatedActionsButton')</code></td></tr>
+      <tr><td><code>relatedActionsList</code>, <code>relatedActionsItemLabel</code></td><td>The Related Actions menu and its entries</td><td><code>getByTestId('relatedActionsItemLabel').filter({ hasText: 'Job Change' })</code></td></tr>
+      <tr><td><code>pex-search-result-header</code></td><td>A heading in the global search results</td><td><code>getByTestId('pex-search-result-header')</code></td></tr>
+      <tr><td><code>textInputBox</code>, <code>numericInput</code>, <code>dateSectionMonth</code></td><td>Text, number and date fields (dates are split into month, day and year)</td><td>scope to the field's label first</td></tr>
+      <tr><td><code>okButton</code>, <code>cancelButton</code>, <code>genericYesButton</code></td><td>Buttons in dialogs and confirmations</td><td>prefer <code>getByRole('button', { name: 'OK' })</code> when the label is stable</td></tr>
+      <tr><td><code>tour-skip-button</code></td><td>Skips the "what's new" tour that can pop up after a release</td><td>an <code>addLocatorHandler</code> that clicks it whenever it appears</td></tr>
+    </tbody>
+  </table>
+  <div class="code"><pre><code>// Dismiss Workday's post-release tour wherever it appears, without adding checks to every test
+await page.addLocatorHandler(page.getByTestId('tour-skip-button'), async btn =&gt; { await btn.click(); });</code></pre></div>
+
+  <h3>Public repos worth studying</h3>
+  <table class="stack">
+    <thead><tr><th>Repo</th><th>Stack</th><th>Why look</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/vikramparolkar-uipath/Testing_Workday">vikramparolkar-uipath/Testing_Workday</a></td><td>UiPath Studio, Test Cloud</td><td>Hire, Termination, Change Compensation and Change Job tests; selectors in the <code>.objects/</code> Object Repository use <code>data-automation-id</code></td></tr>
+      <tr><td><a href="https://github.com/tangiralavenkata/WorkDayTesting">tangiralavenkata/WorkDayTesting</a></td><td>Java, Selenium</td><td>All locators in one file, <code>utilityWD.java</code>: a quick list of real IDs</td></tr>
+      <tr><td><a href="https://github.com/Sagdik/Workday_Automation">Sagdik/Workday_Automation</a></td><td>Playwright, TypeScript, Cucumber</td><td>Folder layout and BDD page objects close to this note's design. Many selectors list guessed alternatives, so check them against a real tenant</td></tr>
+      <tr><td><a href="https://github.com/Browser-Automation-Hub/workday-hcm-browser-automation">Browser-Automation-Hub/workday-hcm-browser-automation</a></td><td>Puppeteer (MIT licence)</td><td>Small helpers for global search, prompts and date fields</td></tr>
+      <tr><td><a href="https://github.com/Ananthakrishnan-Jayadev/workday-selenium-automation">Ananthakrishnan-Jayadev/workday-selenium-automation</a></td><td>Python, Selenium, behave</td><td>Public careers sites rather than the HR tenant, but the same prompt and multi-select building blocks, in a <code>locators/</code> folder</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Checked December 2026. Only the Browser-Automation-Hub repo has a licence (MIT). Without one, code is all rights reserved: read the others to learn the patterns, but don't copy their code. IDs can change between Workday releases and differ between the HR tenant and careers sites, so confirm each one in your own tenant.</p>
 
   <h3>Dynamic-content patterns and how each tool handles them</h3>
   <table class="stack">
@@ -1336,6 +1372,7 @@ export default class WorkdayReporter implements Reporter {
     <li><a href="https://playwright.dev/docs/test-reporters">Playwright reporters</a> and the <a href="https://playwright.dev/docs/api/class-reporter">Reporter API</a>; <a href="https://github.com/exceljs/exceljs">ExcelJS</a></li>
     <li><a href="https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#workflow_dispatch">GitHub Actions workflow_dispatch</a>, <a href="https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions">Actions security hardening</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/overview">Azure Key Vault</a></li>
     <li><a href="https://learn.microsoft.com/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook">Teams incoming webhooks and Workflows</a></li>
+    <li>Public Workday automation repos (listed under Selectors), and Playwright's <a href="https://playwright.dev/docs/api/class-page#page-add-locator-handler">addLocatorHandler</a></li>
     <li><a href="https://docs.uipath.com/">UiPath documentation</a>: Test Suite, Test Manager, Workday activities, Integration Service</li>
     <li>Workday Community (sign-in required): release calendars, Preview tenant dates, the API reference, RaaS and security administration guides</li>
   </ul>

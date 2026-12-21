@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started with Playwright</title>
+<meta name="description" content="A hands-on guide for automation developers (especially UiPath) to install Playwright with TypeScript, write, run and debug a first test, and run it in GitHub Actions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#55554f,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--code:light-dark(#f3f3f1,#222220)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+.crumb{padding-top:20px;font-size:15px}
+header{padding:20px 0 24px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin:0 0 16px;max-width:18ch}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:500;margin:0 0 12px}
+h3{font-size:20px;margin:28px 0 8px;font-weight:700}
+p,li{max-width:70ch}
+.lede{font-size:19px;max-width:62ch}
+.verdict{background:var(--acc);color:#111;padding:20px 24px;margin:24px 0;max-width:820px}
+.verdict b{display:block;font-size:20px;margin-bottom:4px}
+nav{position:relative;background:var(--bg);border-block:1px solid var(--line);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:6px 0;white-space:nowrap}
+nav a{padding:10px 12px;text-decoration:none;font-size:15px;border-radius:4px}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+section.plane{background:var(--plane)}
+figure{margin:24px 0}
+figure svg{display:block;width:100%;height:auto;max-width:1100px;color:var(--ink)}
+figcaption{font-size:15px;color:var(--mute);margin-top:8px;max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+.card h3{margin-top:0}
+ul{padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:700;background:var(--plane)}
+section.plane th{background:var(--bg)}
+.code{position:relative;margin:16px 0}
+.code pre{background:var(--code);padding:16px;border-radius:6px;margin:0;border:1px solid var(--line)}
+.code button{position:absolute;top:8px;right:8px;font:600 14px "Hanken Grotesk",sans-serif;padding:8px 14px;min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.code button:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:14px;color:var(--mute)}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="wrap crumb"><a href="../">← All notes</a></div>
+<header class="wrap" id="top">
+  <h1>Getting started with Playwright, for automation developers</h1>
+  <p class="lede">From an empty laptop to a first passing test that runs in GitHub Actions, in an afternoon. Written for people who already build automations in UiPath or a similar tool: what's different gets explained, and what you already know doesn't.</p>
+  <div class="verdict">
+    <b>The short version</b>
+    Install Node.js and VS Code, run <code>npm init playwright@latest</code>, and practise on Playwright's own demo site until locators, <code>await</code> and <code>expect</code> feel natural. Only then point it at Workday or Salesforce, and only at a sandbox.
+  </div>
+  <figure>
+    <svg viewBox="0 0 900 310" role="img" aria-label="Eight steps from installing Node.js to a first green test run in CI, laid out as a snake path" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r1"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r1)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="40" width="190" height="78" rx="8" fill="#a5d8ff"/>
+        <rect x="243" y="40" width="190" height="78" rx="8" fill="#a5d8ff"/>
+        <rect x="466" y="40" width="190" height="78" rx="8" fill="#b2f2bb"/>
+        <rect x="689" y="40" width="190" height="78" rx="8" fill="#b2f2bb"/>
+        <rect x="689" y="190" width="190" height="78" rx="8" fill="#ffec99"/>
+        <rect x="466" y="190" width="190" height="78" rx="8" fill="#ffec99"/>
+        <rect x="243" y="190" width="190" height="78" rx="8" fill="#d0bfff"/>
+        <rect x="20" y="190" width="190" height="78" rx="8" fill="#ffe600"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="115" y="70" font-weight="700">1 · Node.js LTS</text>
+        <text x="338" y="70" font-weight="700">2 · VS Code</text>
+        <text x="561" y="70" font-weight="700">3 · Create project</text>
+        <text x="784" y="70" font-weight="700">4 · Run examples</text>
+        <text x="784" y="220" font-weight="700">5 · Record a test</text>
+        <text x="561" y="220" font-weight="700">6 · Debug it</text>
+        <text x="338" y="220" font-weight="700">7 · Push to GitHub</text>
+        <text x="115" y="220" font-weight="700">8 · Green in CI</text>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="11.5">
+        <text x="115" y="98">node -v</text>
+        <text x="338" y="98">+ Playwright extension</text>
+        <text x="561" y="98">npm init playwright@latest</text>
+        <text x="784" y="98">npx playwright test</text>
+        <text x="784" y="248">npx playwright codegen</text>
+        <text x="561" y="248">npx playwright test --ui</text>
+        <text x="338" y="248">git push</text>
+        <text x="115" y="248">Actions tab: passed</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a1)">
+        <path d="M212 79 L239 79"/><path d="M435 79 L462 79"/><path d="M658 79 L685 79"/>
+        <path d="M784 120 L784 186"/>
+        <path d="M687 229 L660 229"/><path d="M464 229 L437 229"/><path d="M241 229 L214 229"/>
+      </g>
+      <g fill="currentColor" font-size="14" text-anchor="middle">
+        <text x="115" y="28">~15 min</text><text x="338" y="28">~10 min</text><text x="561" y="28">~5 min</text><text x="784" y="28">~5 min</text>
+        <text x="784" y="294">~30 min</text><text x="561" y="294">~30 min</text><text x="338" y="294">~20 min</text><text x="115" y="294">done</text>
+      </g>
+    </svg>
+    <figcaption>The whole path, with rough times for a first attempt. Steps 1 to 4 are setup you do once; steps 5 to 8 are the loop you'll repeat for every new test.</figcaption>
+  </figure>
+</header>
+
+<nav aria-label="Sections"><div class="wrap scroll">
+  <a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#next">30-day plan</a>
+</div></nav>
+
+<main>
+<section id="install"><div class="wrap">
+  <h2>Install three things: Node.js, VS Code and Git</h2>
+  <p>Playwright for TypeScript runs on Node.js, the JavaScript runtime. VS Code is the editor, playing the role UiPath Studio plays today. Git keeps the history of your tests and connects them to GitHub.</p>
+  <table class="stack">
+    <thead><tr><th>Tool</th><th>Windows</th><th>macOS</th><th>Check it worked</th></tr></thead>
+    <tbody>
+      <tr><td>Node.js (current LTS)</td><td><code>winget install OpenJS.NodeJS.LTS</code> or the installer from nodejs.org</td><td><code>brew install node</code> or the installer from nodejs.org</td><td><code>node -v</code> and <code>npm -v</code></td></tr>
+      <tr><td>VS Code</td><td><code>winget install Microsoft.VisualStudioCode</code></td><td><code>brew install --cask visual-studio-code</code></td><td>opens normally</td></tr>
+      <tr><td>Git</td><td><code>winget install Git.Git</code></td><td>comes with Xcode tools: run <code>git --version</code></td><td><code>git --version</code></td></tr>
+      <tr><td>Playwright extension</td><td colspan="2">In VS Code: Extensions, search "Playwright Test for VSCode" (publisher: Microsoft), Install</td><td>a beaker-shaped Testing icon appears</td></tr>
+    </tbody>
+  </table>
+  <div class="cols">
+    <div class="card"><h3>On a company laptop</h3><ul><li>If installs need admin rights, ask IT for Node.js LTS, VS Code and Git. They're standard developer tools.</li><li>Behind a proxy, set <code>HTTPS_PROXY</code> before installing, or browser downloads will fail.</li><li>If browser downloads are blocked, use the Chrome or Edge already on your machine: <code>use: { channel: 'msedge' }</code> in the config.</li></ul></div>
+    <div class="card"><h3>Where UiPath things live now</h3><ul><li>UiPath Studio → VS Code</li><li>Run file → <code>npx playwright test</code></li><li>Recorder → codegen</li><li>UI Explorer → "Pick locator"</li><li>Output panel → HTML report</li><li>Orchestrator → GitHub Actions</li></ul></div>
+  </div>
+</div></section>
+
+<section id="create" class="plane"><div class="wrap">
+  <h2>Create a project with one command</h2>
+  <p>Open a terminal in an empty folder (in VS Code: Terminal, New Terminal) and run the installer. It asks four questions; the defaults are right for you.</p>
+  <div class="code"><pre><code>mkdir my-first-playwright
+cd my-first-playwright
+npm init playwright@latest</code></pre></div>
+  <table class="stack">
+    <thead><tr><th>Question</th><th>Answer</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>TypeScript or JavaScript?</td><td>TypeScript</td><td>Types catch mistakes as you type, much as Studio flags a wrong argument type</td></tr>
+      <tr><td>Where to put your tests?</td><td><code>tests</code></td><td>The usual convention</td></tr>
+      <tr><td>Add a GitHub Actions workflow?</td><td>Yes</td><td>Gives you a ready-made CI pipeline for step 8</td></tr>
+      <tr><td>Install Playwright browsers?</td><td>Yes</td><td>Downloads Chromium, Firefox and WebKit builds that match this Playwright version</td></tr>
+    </tbody>
+  </table>
+  <figure>
+    <svg viewBox="0 0 900 290" role="img" aria-label="Files the installer creates: the tests folder you edit, the config and package files, the CI workflow, and generated folders that stay out of Git" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r2"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#r2)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="30" y="52" width="430" height="24" rx="5" fill="#a5d8ff"/>
+        <rect x="30" y="80" width="430" height="24" rx="5" fill="#ffe600"/>
+        <rect x="30" y="108" width="430" height="52" rx="5" fill="#a5d8ff"/>
+        <rect x="30" y="164" width="430" height="80" rx="5" fill="#e9ecef" stroke-dasharray="6 5"/>
+      </g>
+      <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="13">
+        <text x="40" y="40" fill="currentColor" font-weight="700">my-first-playwright/</text>
+        <g fill="#1e1e1e">
+          <text x="40" y="69">├ .github/workflows/playwright.yml</text>
+          <text x="40" y="97">├ tests/example.spec.ts</text>
+          <text x="40" y="125">├ playwright.config.ts</text>
+          <text x="40" y="153">├ package.json</text>
+          <text x="40" y="181">├ node_modules/</text>
+          <text x="40" y="209">├ playwright-report/</text>
+          <text x="40" y="237">└ test-results/</text>
+        </g>
+      </g>
+      <g stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"><line x1="464" y1="64" x2="500" y2="64"/><line x1="464" y1="92" x2="500" y2="92"/><line x1="464" y1="120" x2="500" y2="120"/><line x1="464" y1="148" x2="500" y2="148"/><line x1="464" y1="176" x2="500" y2="176"/><line x1="464" y1="204" x2="500" y2="204"/><line x1="464" y1="232" x2="500" y2="232"/></g>
+      <g fill="currentColor">
+        <text x="508" y="69">the CI pipeline: your Orchestrator schedule</text>
+        <text x="508" y="97" font-weight="700">your tests: this is where you work</text>
+        <text x="508" y="125">browsers, timeouts, retries, reports</text>
+        <text x="508" y="153">packages and npm scripts</text>
+        <text x="508" y="181">installed packages: never commit</text>
+        <text x="508" y="209">HTML report, after a run</text>
+        <text x="508" y="237">traces and screenshots of failures</text>
+        <text x="40" y="275" font-size="14">grey = generated, already listed in .gitignore</text>
+      </g>
+    </svg>
+    <figcaption>The yellow file is where you'll spend your time. The grey folders are rebuilt by every install or run and stay out of Git. Depending on the version, the installer may also add a <code>tests-examples/</code> folder with a longer demo test worth reading.</figcaption>
+  </figure>
+</div></section>
+
+<section id="run"><div class="wrap">
+  <h2>Run the example tests three ways</h2>
+  <p>The installer adds an example test that opens playwright.dev and checks its title. Run it before writing anything, to prove the setup works.</p>
+  <div class="cols">
+    <div class="card"><h3>1. Terminal, headless</h3><p>Fast, no windows; how CI runs it.</p><div class="code"><pre><code>npx playwright test
+npx playwright show-report</code></pre></div></div>
+    <div class="card"><h3>2. UI mode</h3><p>A window listing every test, with a timeline and DOM snapshot of each step. The best way to learn.</p><div class="code"><pre><code>npx playwright test --ui</code></pre></div></div>
+    <div class="card"><h3>3. VS Code</h3><p>Open the Testing panel, or click the green triangle next to a test. Tick "Show browser" to watch it run.</p></div>
+  </div>
+  <p>By default each test runs once per browser project (Chromium, Firefox, WebKit), so one example becomes several results. To run just one browser while learning: <code>npx playwright test --project=chromium</code>.</p>
+</div></section>
+
+<section id="anatomy" class="plane"><div class="wrap">
+  <h2>Anatomy of a test: four ideas carry everything</h2>
+  <figure>
+    <svg viewBox="0 0 900 290" role="img" aria-label="An annotated nine-line Playwright test showing test and page, await, locator, action and web-first assertion" font-family="Kalam, 'Comic Sans MS', cursive" font-size="14">
+      <defs>
+        <filter id="r3"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="13"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <rect x="20" y="28" width="592" height="240" rx="10" fill="#fff9db" stroke="#1e1e1e" stroke-width="2" filter="url(#r3)"/>
+      <g fill="#1e1e1e" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" xml:space="preserve">
+        <text x="32" y="52">import { test, expect } from '@playwright/test';</text>
+        <text x="32" y="102">test('adds a todo', async ({ page }) =&gt; {</text>
+        <text x="32" y="127">  await page.goto('https://demo.playwright.dev/todomvc');</text>
+        <text x="32" y="152">  const input = page.getByPlaceholder('What needs to be done?');</text>
+        <text x="32" y="177">  await input.fill('Learn Playwright');</text>
+        <text x="32" y="202">  await input.press('Enter');</text>
+        <text x="32" y="227">  await expect(page.getByTestId('todo-title')).toHaveText('Learn Playwright');</text>
+        <text x="32" y="252">});</text>
+      </g>
+      <g fill="currentColor">
+        <text x="624" y="48" font-weight="700">test( ) = one test case</text><text x="624" y="66">{ page } = a fresh browser tab</text>
+        <text x="624" y="104" font-weight="700">await = let the step finish</text><text x="624" y="122">forget it and tests turn flaky</text>
+        <text x="624" y="150" font-weight="700">locator = your selector</text><text x="624" y="168">finds nothing until it's used</text>
+        <text x="624" y="196" font-weight="700">actions wait by themselves</text><text x="624" y="214">until the element is ready</text>
+        <text x="624" y="250" font-weight="700">assertion retries up to 5 s</text><text x="624" y="268">until the text matches</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a3)">
+        <path d="M618 58 Q480 70 340 96"/><path d="M618 112 Q560 118 460 123"/><path d="M618 158 L512 150"/><path d="M618 204 Q440 210 336 198"/><path d="M618 256 Q612 244 606 232"/>
+      </g>
+    </svg>
+    <figcaption>Read it like a UiPath sequence: open the page, find the field, type, press Enter, then check the result. The difference is that each check retries for a few seconds, so there's no Delay anywhere.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>Locators to learn first</h3><ul><li><code>getByRole('button', { name: 'Save' })</code>: how a user or screen reader sees it. Try this first.</li><li><code>getByLabel('Email')</code>: form fields by their label</li><li><code>getByPlaceholder('Search')</code></li><li><code>getByText('Welcome')</code></li><li><code>getByTestId('todo-title')</code>: a test ID attribute (Workday's <code>data-automation-id</code>)</li></ul></div>
+    <div class="card"><h3>Assertions to learn first</h3><ul><li><code>toBeVisible()</code> / <code>toBeHidden()</code></li><li><code>toHaveText('…')</code> / <code>toContainText('…')</code></li><li><code>toHaveValue('…')</code> for inputs</li><li><code>toHaveCount(3)</code> for lists</li><li><code>toHaveURL(/dashboard/)</code> and <code>toHaveTitle(/Playwright/)</code></li></ul></div>
+  </div>
+</div></section>
+
+<section id="first"><div class="wrap">
+  <h2>Your first tests: a UI test and an API test</h2>
+  <p>Practise on sites built for it. <a href="https://demo.playwright.dev/todomvc">demo.playwright.dev/todomvc</a> is Playwright's own demo app, and <a href="https://jsonplaceholder.typicode.com">JSONPlaceholder</a> is a free fake REST API. Leave your company's applications alone until these feel easy, and even then use a sandbox.</p>
+  <h3>Create <code>tests/todo.spec.ts</code></h3>
+  <div class="code"><pre><code>import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) =&gt; {
+  await page.goto('https://demo.playwright.dev/todomvc');      // like an Init step, before every test
+});
+
+test('adds two todos @smoke', async ({ page }) =&gt; {
+  const input = page.getByPlaceholder('What needs to be done?');
+  await input.fill('Write my first Playwright test');
+  await input.press('Enter');
+  await input.fill('Show it to the team');
+  await input.press('Enter');
+
+  await expect(page.getByTestId('todo-title')).toHaveText([
+    'Write my first Playwright test',
+    'Show it to the team',
+  ]);
+  await expect(page.getByTestId('todo-count')).toContainText('2');
+});
+
+test('completes a todo', async ({ page }) =&gt; {
+  const input = page.getByPlaceholder('What needs to be done?');
+  await input.fill('Learn locators');
+  await input.press('Enter');
+
+  await page.getByRole('checkbox', { name: 'Toggle Todo' }).check();
+  await expect(page.getByTestId('todo-item')).toHaveClass(/completed/);
+});</code></pre></div>
+  <h3>Create <code>tests/api.spec.ts</code></h3>
+  <div class="code"><pre><code>import { test, expect } from '@playwright/test';
+
+test('API: read a post @api', async ({ request }) =&gt; {
+  const res = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  await expect(res).toBeOK();                                 // status 200–299
+
+  const post = await res.json();
+  expect(post).toMatchObject({ id: 1, userId: 1 });
+  expect(post.title.length).toBeGreaterThan(0);
+});
+
+test('API: create a post @api', async ({ request }) =&gt; {
+  const res = await request.post('https://jsonplaceholder.typicode.com/posts', {
+    data: { title: 'Hello', body: 'From Playwright', userId: 7 },
+  });
+  expect(res.status()).toBe(201);
+  expect(await res.json()).toMatchObject({ title: 'Hello', userId: 7 });
+});</code></pre></div>
+  <div class="code"><pre><code>npx playwright test --project=chromium        # everything, one browser
+npx playwright test --grep @api               # only tests tagged @api
+npx playwright test tests/todo.spec.ts:7      # the test on line 7</code></pre></div>
+  <p class="note">JSONPlaceholder pretends to save: the create call returns 201 but nothing is stored. That's fine for practice. Exercise: make one assertion fail on purpose, then read the error and the report. Learning to read failures is half the job.</p>
+</div></section>
+
+<section id="codegen" class="plane"><div class="wrap">
+  <h2>Record with codegen, then clean up what it writes</h2>
+  <p>codegen is Playwright's recorder. It opens a browser and an inspector window, and turns every click and keystroke into code with the best locator it can find. It's the quickest way to learn which locator Playwright would choose.</p>
+  <div class="code"><pre><code>npx playwright codegen https://demo.playwright.dev/todomvc</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Use it for</h3><ul><li>Discovering locators: hover over anything and read what it suggests ("Pick locator" in VS Code does the same).</li><li>A rough first draft of a test.</li><li>Recording an assertion: the toolbar has buttons to assert visibility, text and value.</li></ul></div>
+    <div class="card"><h3>Then edit it</h3><ul><li>Recordings have no checks unless you add them. Add at least one <code>expect</code> for the outcome.</li><li>Move locators into a page object once two tests share them.</li><li>Replace hard-coded data with variables or test data.</li><li>Same lesson as UiPath's recorder: the recording is a starting point, not the finished automation.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="debug"><div class="wrap">
+  <h2>Debug: the loop you'll run a hundred times</h2>
+  <figure>
+    <svg viewBox="0 0 900 270" role="img" aria-label="Debug loop: write or record, run, if it passes commit; if not, open the trace or UI mode, fix, and run again" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r4"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="17"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r4)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="90" width="160" height="60" rx="8" fill="#a5d8ff"/>
+        <rect x="220" y="90" width="160" height="60" rx="8" fill="#a5d8ff"/>
+        <polygon points="500,72 580,120 500,168 420,120" fill="#e9ecef"/>
+        <rect x="660" y="20" width="200" height="60" rx="8" fill="#b2f2bb"/>
+        <rect x="660" y="170" width="200" height="60" rx="8" fill="#ffc9c9"/>
+        <rect x="400" y="200" width="200" height="60" rx="8" fill="#ffec99"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="100" y="116" font-weight="700">Write or record</text><text x="100" y="136" font-size="13">codegen, Pick locator</text>
+        <text x="300" y="116" font-weight="700">Run</text><text x="300" y="136" font-size="13">terminal or VS Code</text>
+        <text x="500" y="125" font-weight="700">Pass?</text>
+        <text x="760" y="46" font-weight="700">Commit</text><text x="760" y="66" font-size="13">git add, commit, push</text>
+        <text x="760" y="196" font-weight="700">Open trace / UI mode</text><text x="760" y="216" font-size="13">see the failing step</text>
+        <text x="500" y="226" font-weight="700">Fix</text><text x="500" y="246" font-size="13">locator, wait, data</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a4)">
+        <path d="M182 120 L216 120"/><path d="M382 120 L416 120"/>
+        <path d="M560 108 Q610 50 656 50"/><path d="M560 132 Q610 196 656 200"/>
+        <path d="M658 214 L604 224"/><path d="M398 232 Q300 230 300 154"/>
+      </g>
+      <g fill="currentColor" font-size="13"><text x="566" y="86">yes</text><text x="566" y="162">no</text></g>
+    </svg>
+    <figcaption>Reading a failure takes seconds once you know where to look. The trace shows the page as it was at every step, so you rarely need to rerun a test just to see what happened.</figcaption>
+  </figure>
+  <table class="stack">
+    <thead><tr><th>Tool</th><th>How to open it</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td>UI mode</td><td><code>npx playwright test --ui</code></td><td>Learning and everyday work: watch mode, time travel through steps, pick locators</td></tr>
+      <tr><td>Trace viewer</td><td>Report, then click a failed test, then Trace; or <code>npx playwright show-trace trace.zip</code></td><td>Failures from CI: actions, DOM snapshots, network, console</td></tr>
+      <tr><td>Inspector</td><td><code>npx playwright test --debug</code></td><td>Stepping one action at a time, like UiPath's Step Into</td></tr>
+      <tr><td>Pause in code</td><td><code>await page.pause();</code> inside a test, run with <code>--headed</code></td><td>Stopping at one exact point to explore the page</td></tr>
+      <tr><td>VS Code breakpoints</td><td>Click left of a line number, then "Debug Test"</td><td>Inspecting variables and data, like a Studio breakpoint</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Traces are recorded on the first retry by default (<code>trace: 'on-first-retry'</code>). While learning, set <code>trace: 'on'</code> in the config to always have one.</p>
+</div></section>
+
+<section id="errors" class="plane"><div class="wrap">
+  <h2>Common first-week errors and what they mean</h2>
+  <table class="stack">
+    <thead><tr><th>You see</th><th>What it means</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><code>strict mode violation: … resolved to 2 elements</code></td><td>Your locator matches more than one element, and Playwright won't guess which</td><td>Make it specific: add <code>{ exact: true }</code>, scope it to a section, or filter with <code>{ hasText }</code></td></tr>
+      <tr><td><code>Timed out 5000ms waiting for expect(locator).toBeVisible()</code></td><td>The element never appeared, or the locator is wrong</td><td>Open the trace: is the element there under another name? Was the page still loading?</td></tr>
+      <tr><td><code>Test timeout of 30000ms exceeded</code></td><td>The whole test took longer than 30 seconds</td><td>Find the slow step in the trace; raise <code>timeout</code> in the config only for slow apps</td></tr>
+      <tr><td><code>Executable doesn't exist … run npx playwright install</code></td><td>Browsers aren't downloaded for this Playwright version</td><td><code>npx playwright install</code> (or use <code>channel: 'msedge'</code>)</td></tr>
+      <tr><td><code>Target page, context or browser has been closed</code></td><td>The test ended while a step was still running: almost always a missing <code>await</code></td><td>Put <code>await</code> before every action and every <code>expect</code> on a locator</td></tr>
+      <tr><td>A test passes but checks nothing</td><td>Missing <code>await</code> before <code>expect(…)</code>, or no assertion at all</td><td>Every test ends with at least one awaited <code>expect</code></td></tr>
+      <tr><td><code>Cannot find module '@playwright/test'</code></td><td>Packages not installed in this folder</td><td><code>npm install</code> (or <code>npm ci</code>) in the project folder</td></tr>
+    </tbody>
+  </table>
+  <p>Add the lint rules from <code>eslint-plugin-playwright</code> early: they catch a missing <code>await</code> and other beginner mistakes as you type.</p>
+</div></section>
+
+<section id="ci"><div class="wrap">
+  <h2>Push to GitHub and watch CI run it</h2>
+  <p>Because you answered "Yes" to the GitHub Actions question, the pipeline already exists in <code>.github/workflows/playwright.yml</code>. It installs everything, runs the tests on every push and keeps the HTML report.</p>
+  <ol class="steps">
+    <li>Create an empty repository on github.com, for example <code>my-first-playwright</code>.</li>
+    <li>Connect your folder and push (replace the URL with your repo's):
+      <div class="code"><pre><code>git init -b main
+git add .
+git commit -m "First Playwright tests"
+git remote add origin git@github.com:&lt;your-username&gt;/my-first-playwright.git
+git push -u origin main</code></pre></div></li>
+    <li>Open the repo's <b>Actions</b> tab and watch the run. Green means every test passed on a clean machine, not just on your laptop.</li>
+    <li>Open the run and download the <b>playwright-report</b> artifact to see the same HTML report you get locally.</li>
+    <li>Break a test on purpose, push, and practise reading the failure from CI. That's the daily routine of a test engineer.</li>
+  </ol>
+  <p class="note">Keep secrets out of the repo from day one: <code>.env</code> files stay in <code>.gitignore</code>, and passwords go in the repo's Settings, then Secrets and variables, then Actions.</p>
+</div></section>
+
+<section id="habits" class="plane"><div class="wrap">
+  <h2>Five habits to build from the first test</h2>
+  <div class="cols">
+    <div class="card"><h3>1. Await everything</h3><p>Every action and every assertion on a page starts with <code>await</code>. This is the one new concept compared with UiPath, where activities always wait for each other.</p></div>
+    <div class="card"><h3>2. No fixed waits</h3><p>Never <code>page.waitForTimeout(3000)</code>. Wait for something specific, usually with an <code>expect</code>. It's the Delay activity's bad habit, now visible in code review.</p></div>
+    <div class="card"><h3>3. User-facing locators</h3><p>Role, label, text or a test ID. Avoid long CSS or XPath paths and positions like <code>.nth(3)</code>; they break when the layout changes.</p></div>
+    <div class="card"><h3>4. One behaviour per test</h3><p>Short tests that set up their own data and don't depend on each other. They can then run in any order and in parallel.</p></div>
+    <div class="card"><h3>5. Assert the outcome</h3><p>End every test by checking what the user or business would check: a message, a value, a new row. A test without <code>expect</code> only proves that nothing crashed.</p></div>
+  </div>
+</div></section>
+
+<section id="cheatsheet"><div class="wrap">
+  <h2>Command cheat sheet</h2>
+  <table class="stack">
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>npx playwright test</code></td><td>Run all tests, headless</td></tr>
+      <tr><td><code>npx playwright test --ui</code></td><td>Open UI mode</td></tr>
+      <tr><td><code>npx playwright test --headed</code></td><td>Show the browser while running</td></tr>
+      <tr><td><code>npx playwright test --project=chromium</code></td><td>Run on one browser only</td></tr>
+      <tr><td><code>npx playwright test tests/todo.spec.ts</code></td><td>Run one file (add <code>:13</code> for the test on line 13)</td></tr>
+      <tr><td><code>npx playwright test -g "adds two"</code></td><td>Run tests whose title matches</td></tr>
+      <tr><td><code>npx playwright test --grep @smoke</code></td><td>Run tests with a tag</td></tr>
+      <tr><td><code>npx playwright test --last-failed</code></td><td>Rerun only what failed last time</td></tr>
+      <tr><td><code>npx playwright test --debug</code></td><td>Step through with the Inspector</td></tr>
+      <tr><td><code>npx playwright codegen &lt;url&gt;</code></td><td>Record a test</td></tr>
+      <tr><td><code>npx playwright show-report</code></td><td>Open the last HTML report</td></tr>
+      <tr><td><code>npx playwright show-trace &lt;file&gt;</code></td><td>Open a trace file</td></tr>
+      <tr><td><code>npx playwright install</code></td><td>Download browsers for the installed version</td></tr>
+      <tr><td><code>npm install -D @playwright/test@latest</code></td><td>Upgrade Playwright (then run <code>npx playwright install</code>)</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="next" class="plane"><div class="wrap">
+  <h2>Your first 30 days</h2>
+  <ol class="steps">
+    <li><b>Week 1: setup and basics.</b> Everything on this page: install, run the examples, write the TodoMVC and API tests, push to GitHub and see CI go green.</li>
+    <li><b>Week 2: locators and assertions.</b> Use codegen on two or three practice sites and rewrite what it records by hand. Read the Playwright docs on locators and assertions end to end.</li>
+    <li><b>Week 3: structure.</b> Add a page object for TodoMVC, a <code>beforeEach</code>, test data in a JSON file and tags. Make one test fail and fix it using only the trace.</li>
+    <li><b>Week 4: your real system, safely.</b> With permission, write three read-only tests against a sandbox (log in, search, open a record), then follow the <a href="../workday-uipath-vs-playwright/">Workday playbook</a> for structure, API tests and the security matrix.</li>
+  </ol>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <h2>Official resources</h2>
+  <ul>
+    <li><a href="https://playwright.dev/docs/intro">Installation</a>, <a href="https://playwright.dev/docs/writing-tests">writing tests</a>, <a href="https://playwright.dev/docs/running-tests">running and debugging</a>, <a href="https://playwright.dev/docs/codegen-intro">generating tests</a>, <a href="https://playwright.dev/docs/trace-viewer-intro">trace viewer</a>, <a href="https://playwright.dev/docs/ci-intro">CI with GitHub Actions</a></li>
+    <li><a href="https://playwright.dev/docs/locators">Locators</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/best-practices">best practices</a>, <a href="https://playwright.dev/docs/getting-started-vscode">the VS Code extension</a></li>
+    <li><a href="https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html">TypeScript in 5 minutes</a> and the <a href="https://nodejs.org/en/download">Node.js downloads</a></li>
+  </ul>
+  <p class="note">Written December 2026. Commands and defaults (for example the 5-second assertion timeout and the questions the installer asks) can change between Playwright versions; the official docs are the reference.</p>
+</div></section>
+</main>
+
+<footer class="wrap"><a href="../">← All notes</a> · ERP test automation notes</footer>
+
+<script>
+{
+  document.querySelectorAll('.code').forEach(box => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(box.querySelector('code').textContent); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => b.textContent = 'Copy', 1800);
+    });
+    box.prepend(b);
+  });
+}
+</script>
+</body>
+</html>
