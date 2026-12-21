@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI agents for Playwright, through your own AI gateway</title>
-<meta name="description" content="Agentic frameworks for Playwright (test agents, Playwright MCP, Midscene, Stagehand, Artem Bondar's skills) and how to connect each to an organisation's AI gateway with a URL and token.">
+<meta name="description" content="Agentic frameworks for Playwright (test agents, Playwright MCP, Midscene, Stagehand, Artem Bondar's skills), self-healing, and how to connect each to an organisation's AI gateway with a URL and token.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -109,7 +109,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#kinds">Two kinds of AI</a><a href="#options">The options</a><a href="#gateway">Check the gateway</a><a href="#agents">Setup A: test agents</a><a href="#claude">Setup B: Claude Code</a><a href="#own">Setup C: your own agent</a><a href="#runtime">Setup D: AI steps in tests</a><a href="#bondar">Setup E: Bondar skills</a><a href="#guardrails">Guardrails</a><a href="#start">Step by step</a><a href="#sources">Sources</a>
+  <a href="#kinds">Two kinds of AI</a><a href="#options">The options</a><a href="#gateway">Check the gateway</a><a href="#agents">Setup A: test agents</a><a href="#claude">Setup B: Claude Code</a><a href="#own">Setup C: your own agent</a><a href="#runtime">Setup D: AI steps in tests</a><a href="#bondar">Setup E: Bondar skills</a><a href="#healing">Self-healing</a><a href="#guardrails">Guardrails</a><a href="#start">Step by step</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -317,7 +317,148 @@ npm install --save-dev @playwright/cli@latest</code></pre></div>
   </div>
 </div></section>
 
-<section id="guardrails"><div class="wrap">
+<section id="healing"><div class="wrap">
+  <h2>Self-healing: smarter than a runtime healing agent</h2>
+  <p>Playwright has no built-in self-healing. A normal test with a wrong locator waits for its timeout and fails, every time; it never guesses. During an agent session, though, the agent doesn't depend on the old locator at all: it reads the live page and picks the element itself, which is how the healer repairs tests. The design below combines both: healing when it's safe, checked before it's used, and turned into a reviewed code change afterwards.</p>
+  <p>For comparison, UiPath's Healing Agent recovers a failing UI action at run time with AI (a missing selector or an unexpected pop-up) and records a recommendation to fix the selector, which someone then applies in Studio.</p>
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="Three layers of self-healing: prevent breaks without AI, heal at run time with verification, then turn heals into a reviewed pull request" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r2"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="37"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r2)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="40" width="260" height="190" rx="8" fill="#b2f2bb"/>
+        <rect x="320" y="40" width="260" height="190" rx="8" fill="#ffe600"/>
+        <rect x="620" y="40" width="260" height="190" rx="8" fill="#a5d8ff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="150" y="72" font-weight="700">1 · Prevent (no AI)</text>
+        <text x="150" y="104" font-size="14">data-automation-id first</text>
+        <text x="150" y="128" font-size="14">locator.or() for known variants</text>
+        <text x="150" y="152" font-size="14">addLocatorHandler for pop-ups</text>
+        <text x="150" y="196" font-size="14">most breaks never happen</text>
+        <text x="450" y="72" font-weight="700">2 · Heal at run time</text>
+        <text x="450" y="104" font-size="14">intent + page tree to the gateway</text>
+        <text x="450" y="128" font-size="14">must match exactly 1 visible element</text>
+        <text x="450" y="152" font-size="14">actions only, never assertions</text>
+        <text x="450" y="196" font-size="14">every heal recorded in the report</text>
+        <text x="750" y="72" font-weight="700">3 · Fix for good</text>
+        <text x="750" y="104" font-size="14">reporter collects the heals</text>
+        <text x="750" y="128" font-size="14">healer updates the page object</text>
+        <text x="750" y="152" font-size="14">pull request with the trace</text>
+        <text x="750" y="196" font-size="14">next run needs no AI</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a2)">
+        <path d="M282 135 L316 135"/><path d="M582 135 L616 135"/>
+      </g>
+      <g fill="currentColor" font-size="14" text-anchor="middle">
+        <text x="300" y="262">locator still fails</text><text x="600" y="262">after the run</text>
+        <text x="450" y="290">@signoff and @security tests skip layer 2: they fail and get fixed in layer 3</text>
+      </g>
+    </svg>
+    <figcaption>Healing is a fallback, not the plan. The aim is a suite where heals are rare, visible and quickly turned into permanent fixes.</figcaption>
+  </figure>
+
+  <h3>Layer 1: prevent breaks without AI</h3>
+  <ul>
+    <li>Stable locators first: <code>getByTestId()</code> on Workday's <code>data-automation-id</code>, then role and name.</li>
+    <li><code>locator.or()</code> for a known alternative, such as an old and a new ID.</li>
+    <li><code>page.addLocatorHandler()</code> to close tours, "What's new" dialogs and other pop-ups whenever they appear. This covers much of what a runtime healing agent fixes, with no model call.</li>
+  </ul>
+
+  <h3>Layer 2: heal at run time, with checks</h3>
+  <p>When an action's locator fails, a <code>heal</code> fixture sends the gateway the step's purpose ("the Submit button on the hire form"), the broken locator and the page's accessibility tree, and asks for replacement locators. Playwright checks each suggestion before using it.</p>
+  <div class="code"><pre><code>// fixtures/healing.ts: a sketch, not production code
+import { test as base, type Locator, type Page } from '@playwright/test';
+
+type Candidate = { by: 'testid' | 'role' | 'label' | 'text'; value: string; name?: string; reason: string };
+
+// Only safe, user-facing locator types: the model can never inject code or XPath.
+function build(page: Page, c: Candidate): Locator {
+  switch (c.by) {
+    case 'testid': return page.getByTestId(c.value);
+    case 'role':   return page.getByRole(c.value as Parameters&lt;Page['getByRole']&gt;[0], { name: c.name, exact: true });
+    case 'label':  return page.getByLabel(c.value, { exact: true });
+    case 'text':   return page.getByText(c.value, { exact: true });
+  }
+}
+
+async function askGateway(intent: string, broken: string, snapshot: string): Promise&lt;Candidate[]&gt; {
+  const res = await fetch(`${process.env.AI_GATEWAY_URL}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.AI_GATEWAY_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: process.env.AI_MODEL,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: 'Return JSON {"candidates":[{"by":"testid|role|label|text","value":"…","name":"…","reason":"…"}]}, best first. Prefer testid, then role+name. Only use elements present in the snapshot.' },
+        { role: 'user', content: `Intent: ${intent}\nBroken locator: ${broken}\nAccessibility snapshot:\n${snapshot.slice(0, 30_000)}` },
+      ],
+    }),
+  });
+  return JSON.parse((await res.json()).choices[0].message.content).candidates ?? [];
+}
+
+export const test = base.extend&lt;{ heal: (target: Locator, intent: string) =&gt; Promise&lt;Locator&gt; }&gt;({
+  heal: async ({ page }, use, testInfo) =&gt; {
+    // Release sign-off and security tests never heal: they fail and get fixed properly.
+    const strict = testInfo.tags.includes('@signoff') || process.env.HEAL_MODE === 'off';
+    await use(async (target, intent) =&gt; {
+      try {
+        await target.waitFor({ state: 'visible', timeout: 5_000 });
+        return target;
+      } catch (error) {
+        if (strict) throw error;
+        const snapshot = await page.locator('body').ariaSnapshot();
+        for (const c of await askGateway(intent, String(target), snapshot)) {
+          const candidate = build(page, c);
+          if ((await candidate.count()) === 1 &amp;&amp; (await candidate.isVisible())) {      // verify, don't trust
+            testInfo.annotations.push({ type: 'healed', description: `${intent}: ${String(target)} → ${c.by}=${c.value} ${c.name ?? ''} (${c.reason})` });
+            await testInfo.attach('heal.json', { body: JSON.stringify({ intent, broken: String(target), used: c }, null, 2), contentType: 'application/json' });
+            return candidate;
+          }
+        }
+        throw error;                                                                   // no verified candidate: fail honestly
+      }
+    });
+  },
+});
+
+// in a page object:
+// await (await heal(this.submitButton, 'Submit button on the hire form')).click();</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Rules that keep it honest</h3><ul><li>Heal actions, never assertions: if the element an <code>expect</code> checks has gone, the test fails</li><li>Only safe locator types from an allowed list; no code or XPath from the model</li><li>A suggestion must match exactly one visible element</li><li>Healed runs carry a <code>healed</code> annotation, so "passed" and "passed after healing" are reported separately</li></ul></div>
+    <div class="card"><h3>Make it cheaper over time</h3><ul><li>Save successful heals to a small file (one per worker, merged after the run), so the next run tries them before calling the gateway</li><li>A step limit and a token budget per run</li><li>Run with <code>HEAL_MODE=off</code> to see the honest failures</li></ul></div>
+  </div>
+  <p class="note">The accessibility tree contains whatever is on screen. Use it only on sandbox or preview tenants with synthetic data, and only with a gateway approved for that data.</p>
+
+  <h3>Layer 3: turn heals into permanent fixes</h3>
+  <ol class="steps">
+    <li>A custom reporter collects every <code>healed</code> annotation and every real failure from the run.</li>
+    <li>A follow-up CI job runs Playwright's healer agent, or Artem Bondar's <code>pw-debug-test</code> skill, through the gateway. It updates the <b>page object</b>, not the test, and opens a pull request with the trace as evidence.</li>
+    <li>Someone reviews and merges it. The next run needs no healing, so AI calls fall back towards zero.</li>
+    <li>Over time the heal log shows which screens break most. Before each Workday release, run the suite on the preview tenant and fix all heals in one pull request.</li>
+  </ol>
+
+  <h3>Compared with UiPath's Healing Agent</h3>
+  <table class="stack">
+    <thead><tr><th></th><th>UiPath Healing Agent</th><th>Playwright design above</th></tr></thead>
+    <tbody>
+      <tr><td>Where fixes go</td><td>Recommendations in Orchestrator, applied by hand in Studio</td><td>A pull request that changes the page object, with a diff and the trace</td></tr>
+      <tr><td>How a fix is checked</td><td>The agent's own judgement</td><td>Exactly one visible element; only allowed locator types</td></tr>
+      <tr><td>Understanding of the screen</td><td>The selector and the screen</td><td>The step's purpose plus the full accessibility tree, so it can tell apart two "Submit" buttons in different sections</td></tr>
+      <tr><td>Control per test</td><td>On or off for a process or job</td><td>By tag: <code>@smoke</code> heals and carries on; <code>@signoff</code> and <code>@security</code> fail strictly</td></tr>
+      <tr><td>Pop-ups</td><td>Healed with AI</td><td>Handled without AI by <code>addLocatorHandler</code></td></tr>
+      <tr><td>Protection against wrong fixes</td><td>Limited visibility</td><td>Assertions never healed, every heal recorded, a person reviews the fix</td></tr>
+      <tr><td>Model</td><td>UiPath's AI</td><td>The organisation's gateway and approved models</td></tr>
+      <tr><td>Cost over time</td><td>Each run can call the AI again</td><td>Cached heals and permanent fixes, so AI calls fall towards zero</td></tr>
+    </tbody>
+  </table>
+  <p>One limit applies to both: no healer can tell "the button moved" from "the release broke the feature". A missing element after a release may be a defect, not a locator to fix. That's why heals stay visible and fixes go through review.</p>
+</div></section>
+
+<section id="guardrails" class="plane"><div class="wrap">
   <h2>Guardrails before an agent touches a real application</h2>
   <table class="stack">
     <thead><tr><th>Risk</th><th>Guardrail</th></tr></thead>
@@ -333,7 +474,7 @@ npm install --save-dev @playwright/cli@latest</code></pre></div>
   </table>
 </div></section>
 
-<section id="start" class="plane"><div class="wrap">
+<section id="start"><div class="wrap">
   <h2>Step by step: from zero to an agent writing tests through the gateway</h2>
   <p>This path uses Claude Code because it runs both Playwright's own agents and Artem Bondar's skills. If the gateway is OpenAI-compatible only, follow the same steps with OpenCode (Setup A) and skip the Bondar skills.</p>
   <ol class="steps">
@@ -361,7 +502,7 @@ npm install --save-dev @playwright/cli@latest</code></pre></div>
   </ol>
 </div></section>
 
-<section id="sources"><div class="wrap">
+<section id="sources" class="plane"><div class="wrap">
   <h2>Sources</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/test-agents">Playwright test agents</a> (planner, generator, healer; <code>init-agents</code> with <code>--loop=vscode</code>, <code>claude</code> or <code>opencode</code>)</li>
