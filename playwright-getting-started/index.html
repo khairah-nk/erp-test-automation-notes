@@ -217,11 +217,11 @@ npx playwright show-report</code></pre></div></div>
       <g fill="#1e1e1e" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="12" style="white-space:pre">
         <text x="32" y="52">import { test, expect } from '@playwright/test';</text>
         <text x="32" y="102">test('adds a todo', async ({ page }) =&gt; {</text>
-        <text x="32" y="127">  await page.goto('https://demo.playwright.dev/todomvc');</text>
-        <text x="32" y="152">  const input = page.getByPlaceholder('What needs to be done?');</text>
-        <text x="32" y="177">  await input.fill('Learn Playwright');</text>
-        <text x="32" y="202">  await input.press('Enter');</text>
-        <text x="32" y="227">  await expect(page.getByTestId('todo-title')).toHaveText('Learn Playwright');</text>
+        <text x="50" y="127">await page.goto('https://demo.playwright.dev/todomvc');</text>
+        <text x="50" y="152">const input = page.getByPlaceholder('What needs to be done?');</text>
+        <text x="50" y="177">await input.fill('Learn Playwright');</text>
+        <text x="50" y="202">await input.press('Enter');</text>
+        <text x="50" y="227">await expect(page.getByTestId('todo-title')).toHaveText('Learn Playwright');</text>
         <text x="32" y="252">});</text>
       </g>
       <g fill="currentColor">
