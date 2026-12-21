@@ -117,7 +117,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
+  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#session">Logged-in sessions</a><a href="#limits">Limitations</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
 </div></nav>
 
 <main>
@@ -504,6 +504,76 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
     </tbody>
   </table>
   <p>Add the lint rules from <code>eslint-plugin-playwright</code> early: they catch a missing <code>await</code> and other beginner mistakes as you type.</p>
+</div></section>
+
+<section id="session"><div class="wrap">
+  <h2>Starting tests already logged in</h2>
+  <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
+  <table class="stack">
+    <thead><tr><th>Option</th><th>How it works</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td>1. Save the login and reuse it</td><td>Log in once, save cookies and local storage to a file, load it in every test</td><td>The standard approach, locally and in CI</td></tr>
+      <tr><td>2. A dedicated browser profile</td><td>A browser profile folder that stays signed in between runs</td><td>Running by hand on your own machine</td></tr>
+      <tr><td>3. Attach to an open browser</td><td>Connect to a Chrome or Edge window that's already open and logged in, and carry on from the current tab</td><td>Debugging, and trying a step on a screen reached by hand</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Option 1: save the login once</h3>
+  <p>Log in by hand (this works with SSO and MFA), then close the browser. The session is saved to the file:</p>
+  <div class="code"><pre><code>npx playwright codegen --save-storage=.auth/user.json https://your-tenant.example.com</code></pre></div>
+  <p>Then load it in <code>playwright.config.ts</code>, and every test starts logged in:</p>
+  <div class="code"><pre><code>use: { storageState: '.auth/user.json' }</code></pre></div>
+  <p>In a team suite, option 1 becomes a <b>setup project</b>: a script that logs in before the tests run, with credentials from CI secrets, and saves one file per user role.</p>
+
+  <h3>Option 2: a dedicated browser profile</h3>
+  <div class="code"><pre><code>import { chromium } from '@playwright/test';
+
+const context = await chromium.launchPersistentContext('C:/pw-profile', {   // macOS: '/Users/you/pw-profile'
+  headless: false,
+  channel: 'chrome',
+});
+const page = context.pages()[0] ?? await context.newPage();</code></pre></div>
+  <p>Log in by hand on the first run; later runs reuse the profile. Always use a separate profile folder, never your everyday browser profile.</p>
+
+  <h3>Option 3: attach to a browser that's already open</h3>
+  <p>Start Chrome with a debugging port and its own profile, then log in by hand in that window:</p>
+  <div class="code"><pre><code># Windows
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir=C:\pw-debug-profile
+
+# macOS
+/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222 --user-data-dir=$HOME/pw-debug-profile</code></pre></div>
+  <p>Then connect, and carry on from the tab you're on:</p>
+  <div class="code"><pre><code>import { chromium } from '@playwright/test';
+
+const browser = await chromium.connectOverCDP('http://localhost:9222');
+const page = browser.contexts()[0].pages()[0];    // the tab that's already open
+await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
+  <p class="note">Chrome and Edge only. Recent Chrome versions accept a debugging port only with a separate <code>--user-data-dir</code>. While the port is open, any program on the machine can control that browser, so close the window when you're done.</p>
+
+  <div class="cols">
+    <div class="card"><h3>Sessions expire</h3><p>Applications log users out after a timeout. When tests start landing on the login page, run the login step again. Cookie lifetimes vary by tenant.</p></div>
+    <div class="card"><h3>The saved file is a live session</h3><p>Anyone holding <code>.auth/*.json</code> is logged in as that user. Add <code>.auth/</code> to <code>.gitignore</code> and never commit or share it.</p></div>
+    <div class="card"><h3>What isn't saved</h3><p><code>storageState</code> keeps cookies and local storage, not session storage. Tests that share one logged-in user shouldn't change the same records at the same time.</p></div>
+  </div>
+</div></section>
+
+<section id="limits" class="plane"><div class="wrap">
+  <h2>Where Playwright stops: limitations to plan around</h2>
+  <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
+  <table class="stack">
+    <thead><tr><th>Limitation</th><th>What it means in practice</th><th>Plan for it</th></tr></thead>
+    <tbody>
+      <tr><td>Browser and HTTP only</td><td>No desktop apps, Citrix, SAP GUI, Excel or Outlook</td><td>Cover cross-system journeys with an RPA tool or with API calls at each end</td></tr>
+      <tr><td>No native mobile apps</td><td>Phone browsers can be emulated; iOS and Android apps can't be tested (Android support is experimental)</td><td>Use a mobile tool such as Appium for the Workday mobile app</td></tr>
+      <tr><td>Bundled browser builds</td><td>"WebKit" is close to Safari but isn't Safari</td><td>Use <code>channel: 'chrome'</code> or <code>'msedge'</code> to test the branded browsers your users have</td></tr>
+      <tr><td>No CAPTCHA or MFA solving</td><td>By design, tests can't get past these</td><td>Test accounts without MFA in non-production tenants, or a saved login (see <a href="#session">Starting tests already logged in</a>)</td></tr>
+      <tr><td>Tests are code</td><td>Business users can run tests but not build them</td><td>A one-button CI run with drop-downs, and readable reports</td></tr>
+      <tr><td>No scheduler, test management or dashboard</td><td>Nothing like an orchestrator or test-case repository comes built in</td><td>CI schedules; Allure, Xray or TestRail for test cases and evidence</td></tr>
+      <tr><td>Closed shadow DOM</td><td>Elements inside a closed shadow root can't be reached (open shadow DOM, as in Salesforce, works)</td><td>Rare in practice; test through the API instead</td></tr>
+      <tr><td>Not a load-testing tool</td><td>A browser per user doesn't scale to thousands of users</td><td>k6 or JMeter for performance</td></tr>
+      <tr><td>Screenshot comparisons vary by machine</td><td>Fonts and rendering differ between operating systems</td><td>Take baseline images in the same Docker image CI uses</td></tr>
+    </tbody>
+  </table>
 </div></section>
 
 <section id="ci"><div class="wrap">
