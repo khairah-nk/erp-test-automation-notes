@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI agents for Playwright, through your own AI gateway</title>
-<meta name="description" content="Agentic frameworks for Playwright (test agents, Playwright MCP, Midscene, Stagehand) and how to connect each to an organisation's AI gateway with a URL and token.">
+<meta name="description" content="Agentic frameworks for Playwright (test agents, Playwright MCP, Midscene, Stagehand, Artem Bondar's skills) and how to connect each to an organisation's AI gateway with a URL and token.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -109,7 +109,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#kinds">Two kinds of AI</a><a href="#options">The options</a><a href="#gateway">Check the gateway</a><a href="#agents">Setup A: test agents</a><a href="#claude">Setup B: Claude Code</a><a href="#own">Setup C: your own agent</a><a href="#runtime">Setup D: AI steps in tests</a><a href="#guardrails">Guardrails</a><a href="#start">Where to start</a><a href="#sources">Sources</a>
+  <a href="#kinds">Two kinds of AI</a><a href="#options">The options</a><a href="#gateway">Check the gateway</a><a href="#agents">Setup A: test agents</a><a href="#claude">Setup B: Claude Code</a><a href="#own">Setup C: your own agent</a><a href="#runtime">Setup D: AI steps in tests</a><a href="#bondar">Setup E: Bondar skills</a><a href="#guardrails">Guardrails</a><a href="#start">Step by step</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -287,7 +287,37 @@ test('cart badge, described in plain language', async ({ page, aiTap, aiQuery, a
   </div>
 </div></section>
 
-<section id="guardrails" class="plane"><div class="wrap">
+<section id="bondar" class="plane"><div class="wrap">
+  <h2>Setup E: Artem Bondar's Playwright skills for Claude Code</h2>
+  <p>Artem Bondar (Bondar Academy) teaches Playwright with TypeScript and publishes a set of open-source <b>agent skills</b> for Claude Code: <a href="https://github.com/bondar-artem/playwright-scripting-skills">bondar-artem/playwright-scripting-skills</a> (MIT licence). Where Playwright's own agents give you a planner, generator and healer, these skills add project rules and step-by-step workflows for the whole job: setting up a framework, writing a test from steps, refactoring into page objects, auditing a test and debugging failures, including failures from GitHub Actions.</p>
+  <table class="stack">
+    <thead><tr><th>Stage</th><th>Skill</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Set up</td><td><code>pw-init</code></td><td>Creates a new framework: config, folders, environment files, login setup, fixtures, smoke tests and npm scripts</td></tr>
+      <tr><td>Set up</td><td><code>init-playwright-architecture</code>, <code>init-playwright-scripting</code></td><td>Write project rules into <code>.claude/rules/</code>: page object and fixture conventions, locator, assertion and waiting style. The agent then follows them in every test it writes.</td></tr>
+      <tr><td>Plan</td><td><code>pw-coverage-planner</code></td><td>Researches existing tests, proposes positive, edge and negative cases for a scenario, and saves the plan you approve</td></tr>
+      <tr><td>Write</td><td><code>pw-new-test</code></td><td>Writes a test from your steps when it can read the application's source code, then runs and fixes it</td></tr>
+      <tr><td>Write</td><td><code>pw-new-test-cli</code></td><td>The same without source code: explores the live page with the Playwright CLI (<code>@playwright/cli</code>) and its locator generator. This is the one for Workday or any vendor application.</td></tr>
+      <tr><td>Refactor</td><td><code>pw-refactor-into-pom</code></td><td>Moves existing tests into page objects behind a single fixture</td></tr>
+      <tr><td>Review</td><td><code>pw-test-audit</code></td><td>Reviews a newly written test against the project rules, as a second pair of eyes</td></tr>
+      <tr><td>Debug</td><td><code>pw-debug-test</code>, <code>pw-debug-live</code></td><td>Re-run with tracing and read the trace from the command line; or pause at a line and inspect the live page for timing problems</td></tr>
+      <tr><td>Debug</td><td><code>pw-debug-actions</code></td><td>Finds a failed GitHub Actions run, downloads its trace, finds the cause and fixes the spec, leaving the change uncommitted for you to review (needs the <code>gh</code> CLI)</td></tr>
+    </tbody>
+  </table>
+  <div class="code"><pre><code># install all skills into this project (.claude/skills/)
+npx skills add bondar-artem/playwright-scripting-skills --all
+
+# the CLI used by pw-new-test-cli
+npm install --save-dev @playwright/cli@latest</code></pre></div>
+  <p>Then ask in plain words ("write a test that logs in and adds the backpack to the cart") or call one directly, for example <code>/pw-new-test-cli</code>. The skills stop and ask questions at key points instead of guessing, which suits a reviewed workflow.</p>
+  <div class="cols">
+    <div class="card"><h3>With your gateway</h3><p>The skills are written for Claude Code: they use its question prompts, plan mode and <code>.claude/rules/</code>. They therefore fit Setup B, with Claude Code sending its requests through the gateway. In other agents they can be installed, but the author notes they won't behave as intended.</p></div>
+    <div class="card"><h3>Also worth reading: his API framework</h3><p><a href="https://github.com/Bondar-Academy/playwright-api-testing-framework">Bondar-Academy/playwright-api-testing-framework</a> (Apache-2.0) is a compact API test framework: a chainable request helper (<code>api.path().params().body().postRequest(201)</code>), JSON schema checks per endpoint, a logger that attaches the request and response to failed tests, a token created once per worker, and a <code>TEST_ENV</code> switch. The same shape suits Workday REST and RaaS tests: the token fixture holds the OAuth token, and a schema per report catches field changes in a release.</p></div>
+    <div class="card"><h3>What's open, what isn't</h3><p>Both repos are openly licensed, so you can use them with the licence notice kept. His paid courses (Bondar Academy, Udemy) build on them and are copyrighted; this note covers only the public repos.</p></div>
+  </div>
+</div></section>
+
+<section id="guardrails"><div class="wrap">
   <h2>Guardrails before an agent touches a real application</h2>
   <table class="stack">
     <thead><tr><th>Risk</th><th>Guardrail</th></tr></thead>
@@ -303,18 +333,35 @@ test('cart badge, described in plain language', async ({ page, aiTap, aiQuery, a
   </table>
 </div></section>
 
-<section id="start"><div class="wrap">
-  <h2>Where to start</h2>
+<section id="start" class="plane"><div class="wrap">
+  <h2>Step by step: from zero to an agent writing tests through the gateway</h2>
+  <p>This path uses Claude Code because it runs both Playwright's own agents and Artem Bondar's skills. If the gateway is OpenAI-compatible only, follow the same steps with OpenCode (Setup A) and skip the Bondar skills.</p>
   <ol class="steps">
-    <li><b>Check the gateway</b> with the curl test above, and find out whether it's OpenAI- or Anthropic-compatible and which models support tool calling.</li>
-    <li><b>Try Setup C on a demo site</b> such as Sauce Demo. It proves the gateway, tool calling and Playwright MCP work together, in under an hour.</li>
-    <li><b>Pick a host for the test agents</b>: OpenCode for an OpenAI-compatible gateway, Claude Code for an Anthropic-compatible one, or VS Code if your organisation allows custom models in Copilot.</li>
-    <li><b>Generate one small suite</b> against a sandbox, review every file, and compare the time spent with writing it by hand.</li>
-    <li><b>Add the healer to the release routine</b>: run the regression on the preview tenant, let the healer propose fixes for broken locators, and review them like any other pull request.</li>
+    <li><b>Collect what you need.</b> Node.js LTS, VS Code and Git installed; the gateway URL, a token and the name of a model that supports tool calling; a practice site (Sauce Demo) and, later, a sandbox tenant with test accounts.</li>
+    <li><b>Test the gateway</b> with the curl command in <a href="#gateway">Check the gateway</a>. Find out from the gateway team whether it offers the Anthropic Messages format and at which URL.</li>
+    <li><b>Create a Playwright project</b> in an empty folder:
+      <div class="code"><pre><code>npm init playwright@latest
+npx playwright test          # the example test should pass</code></pre></div></li>
+    <li><b>Install Claude Code</b> (see its documentation for the installer for your system), and point it at the gateway. Put the variables in your shell profile or user settings, never in a file inside the repo:
+      <div class="code"><pre><code>export ANTHROPIC_BASE_URL="https://ai-gateway.example.com/anthropic"
+export ANTHROPIC_AUTH_TOKEN="your-gateway-token"
+claude                       # start it in the project folder and say hello to check the connection</code></pre></div></li>
+    <li><b>Add Playwright's agents and browser tools:</b>
+      <div class="code"><pre><code>npx playwright init-agents --loop=claude</code></pre></div>
+      This creates the planner, generator and healer in <code>.claude/agents/</code> and registers the Playwright MCP server in <code>.mcp.json</code>.</li>
+    <li><b>Add the Bondar skills</b> (optional, recommended):
+      <div class="code"><pre><code>npx skills add bondar-artem/playwright-scripting-skills --all
+npm install --save-dev @playwright/cli@latest</code></pre></div>
+      Run <code>init-playwright-architecture</code> and <code>init-playwright-scripting</code> once, so the agent follows the same rules in every test.</li>
+    <li><b>Write a first test on the practice site.</b> Ask for <code>/pw-new-test-cli</code> with the steps "log in to saucedemo.com as standard_user, add the Sauce Labs Backpack, check the cart badge shows 1", or ask the planner for a plan and the generator for the tests. Answer its questions, then read every file it wrote.</li>
+    <li><b>Run it yourself</b> with <code>npx playwright test --ui</code>. Then break the test on purpose and ask the healer, or <code>/pw-debug-test</code>, to find and fix the cause. Read the diff before accepting it.</li>
+    <li><b>Commit through a pull request.</b> CI runs the tests as plain Playwright, with no gateway calls. Keep <code>.auth/</code>, <code>.env</code> and any token out of the repo.</li>
+    <li><b>Move to the sandbox tenant</b> only after the guardrails are in place: allowed sites, test accounts with narrow roles, synthetic data, and approval for the data class. Start with read-only flows (log in, search, open a record), then one business process at a time.</li>
+    <li><b>Make it part of the release routine.</b> On the preview tenant, run the regression; for failures, let <code>/pw-debug-test</code> or the healer propose fixes and review them like any other change. A failure caused by changed behaviour gets a defect, not a new locator.</li>
   </ol>
 </div></section>
 
-<section id="sources" class="plane"><div class="wrap">
+<section id="sources"><div class="wrap">
   <h2>Sources</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/test-agents">Playwright test agents</a> (planner, generator, healer; <code>init-agents</code> with <code>--loop=vscode</code>, <code>claude</code> or <code>opencode</code>)</li>
@@ -322,6 +369,7 @@ test('cart badge, described in plain language', async ({ page, aiTap, aiQuery, a
     <li><a href="https://midscenejs.com/model-config">Midscene.js model configuration</a></li>
     <li><a href="https://docs.stagehand.dev/configuration/models">Stagehand model configuration</a> and <a href="https://docs.stagehand.dev/examples/custom_llms">custom LLMs</a></li>
     <li><a href="https://opencode.ai/docs/providers/">OpenCode providers</a>, <a href="https://docs.anthropic.com/en/docs/claude-code/llm-gateway">Claude Code LLM gateway configuration</a></li>
+    <li>Artem Bondar: <a href="https://github.com/bondar-artem/playwright-scripting-skills">playwright-scripting-skills</a> (MIT) and <a href="https://github.com/Bondar-Academy/playwright-api-testing-framework">playwright-api-testing-framework</a> (Apache-2.0), read December 2026</li>
     <li><a href="https://github.com/openai/openai-node">OpenAI Node SDK</a> and the <a href="https://github.com/modelcontextprotocol/typescript-sdk">MCP TypeScript SDK</a></li>
   </ul>
   <p class="note">Written December 2026. Agent tooling changes quickly; treat the configuration snippets as starting points and confirm them against each project's current docs and your gateway's documentation.</p>
