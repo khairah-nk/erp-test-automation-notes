@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERP test automation notes</title>
+<meta name="description" content="Research notes on test automation for ERP and enterprise systems: Workday, Salesforce and more, with UiPath and Playwright.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#55554f,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+header{padding:64px 0 32px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:500;margin:0 0 16px}
+.lede{font-size:19px;max-width:60ch;color:var(--mute)}
+figure{margin:24px 0 0}
+figure svg{display:block;width:100%;height:auto;max-width:900px;color:var(--ink)}
+section{background:var(--plane);padding:48px 0 56px}
+h2{font-size:28px;font-weight:500;margin:0 0 20px}
+.notes{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+a.note{display:block;background:var(--bg);color:inherit;text-decoration:none;padding:22px 24px;border-radius:8px;border:2px solid var(--ink)}
+a.note:hover,a.note:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+a.note b{display:block;font-size:21px;line-height:1.25;margin-bottom:8px}
+a.note p{margin:0 0 12px;color:var(--mute);font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--plane)}
+.soon{border:2px dashed var(--line);border-radius:8px;padding:22px 24px;color:var(--mute)}
+.soon b{display:block;font-size:21px;color:var(--ink);margin-bottom:8px}
+footer{padding:32px 0 48px;font-size:15px;color:var(--mute)}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>ERP test automation notes</h1>
+  <p class="lede">Research notes on testing enterprise systems such as Workday, Salesforce and other ERPs through their releases: API, regression, security access and UI automation, from an RPA developer moving into SDET work.</p>
+  <figure>
+    <svg viewBox="0 0 900 170" role="img" aria-label="Sketch: ERP systems Workday, Salesforce and others, tested through API, regression, security access and UI layers" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="20" width="200" height="40" rx="8" fill="#a5d8ff"/>
+        <rect x="20" y="70" width="200" height="40" rx="8" fill="#a5d8ff"/>
+        <rect x="20" y="120" width="200" height="40" rx="8" fill="#e9ecef" stroke-dasharray="6 5"/>
+        <rect x="380" y="45" width="170" height="80" rx="8" fill="#ffe600"/>
+        <rect x="700" y="10" width="180" height="34" rx="8" fill="#b2f2bb"/>
+        <rect x="700" y="52" width="180" height="34" rx="8" fill="#b2f2bb"/>
+        <rect x="700" y="94" width="180" height="34" rx="8" fill="#ffc9c9"/>
+        <rect x="700" y="136" width="180" height="30" rx="8" fill="#ffec99"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="120" y="46">Workday</text><text x="120" y="96">Salesforce</text><text x="120" y="146">other ERPs</text>
+        <text x="465" y="80" font-weight="700">release</text><text x="465" y="102">every few months</text>
+        <text x="790" y="32">API checks</text><text x="790" y="74">regression</text><text x="790" y="116">security access</text><text x="790" y="156">UI journeys</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a)">
+        <path d="M224 40 Q300 50 376 75"/><path d="M224 90 L376 88"/><path d="M224 140 Q300 130 376 100"/>
+        <path d="M554 70 Q630 30 696 27"/><path d="M554 80 Q630 70 696 69"/><path d="M554 92 Q630 105 696 111"/><path d="M554 102 Q630 145 696 151"/>
+      </g>
+    </svg>
+  </figure>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Notes</h2>
+    <div class="notes">
+      <a class="note" href="workday-uipath-vs-playwright/">
+        <b>UiPath to Playwright: a Workday release-testing playbook</b>
+        <p>Tool comparison, test strategy, selectors for dynamic ERP screens, security access matrix, self-service runs, credentials, reporting, migration plan and interview prep.</p>
+        <div class="tags"><span>Workday</span><span>Playwright</span><span>UiPath</span><span>TypeScript</span></div>
+      </a>
+      <div class="soon"><b>Salesforce</b>Next: release testing for Salesforce's three releases a year.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">By <a href="https://github.com/khairah-nk">khairah-nk</a>. Notes reflect research at the time of writing; check vendor documentation for current details.</footer>
+</body>
+</html>

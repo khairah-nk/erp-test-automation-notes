@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UiPath vs Playwright for Workday testing</title>
+<meta name="claude:search" content="A research note comparing UiPath and Playwright with TypeScript for Workday release testing: API, regression, security access and UI automation. It maps UiPath concepts to Playwright, scores both tools, and gives a test strategy, project structure, self-service runs for a security team, credential handling, Excel test data, Teams notifications, selector best practice for dynamic ERP screens such as Workday and Salesforce, flaky-test triage, senior SDET interview preparation, code samples, a migration triage and a 12-week learning roadmap. Hand-drawn, whiteboard-style diagrams illustrate each idea.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#55554f,#a9a9a3);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--code:light-dark(#f3f3f1,#222220);--ui:#e9590c;--pw:#2b8a3e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+header{padding:48px 0 24px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin:0 0 16px;max-width:18ch}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;font-weight:500;margin:0 0 12px}
+h3{font-size:20px;margin:28px 0 8px;font-weight:700}
+p,li{max-width:70ch}
+.lede{font-size:19px;max-width:62ch}
+.verdict{background:var(--acc);color:#111;padding:20px 24px;margin:24px 0;max-width:820px}
+.verdict b{display:block;font-size:20px;margin-bottom:4px}
+nav{position:relative;background:var(--bg);border-block:1px solid var(--line);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:4px;padding:6px 0;white-space:nowrap}
+nav a{padding:10px 12px;text-decoration:none;font-size:15px;border-radius:4px}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+section.plane{background:var(--plane)}
+figure{margin:24px 0}
+figure svg{display:block;width:100%;height:auto;max-width:1100px;color:var(--ink)}
+figcaption{font-size:15px;color:var(--mute);margin-top:8px;max-width:80ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+.card h3{margin-top:0}
+ul{padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:700;background:var(--plane)}
+section.plane th{background:var(--bg)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;font-weight:700}
+.tag.u{background:#ffd8a8;color:#5c2b00}.tag.p{background:#b2f2bb;color:#0b3d17}.tag.t{background:#e9e9e6;color:#333}
+.bars{display:grid;gap:14px;margin:24px 0;max-width:900px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 16px;align-items:center}
+.bar .n{font-weight:500;font-size:15px}
+.bar .t{display:grid;gap:3px}
+.bar i{display:block;height:14px;border-radius:2px}
+.bar i.u{background:var(--ui)}.bar i.p{background:var(--pw)}
+.legend{display:flex;gap:20px;font-size:14px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.legend .lu::before{background:var(--ui)}.legend .lp::before{background:var(--pw)}
+@media(max-width:600px){.bar{grid-template-columns:1fr}}
+.code{position:relative;margin:16px 0}
+.code pre{background:var(--code);padding:16px;border-radius:6px;margin:0;border:1px solid var(--line)}
+.code button{position:absolute;top:8px;right:8px;font:600 14px "Hanken Grotesk",sans-serif;padding:8px 14px;min-height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.code button:focus-visible,nav a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:14px;color:var(--mute)}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:s;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="wrap" id="summary">
+  <h1>UiPath to Playwright: a Workday release-testing playbook</h1>
+  <p class="lede">Your ten years of UiPath already cover most of what Playwright asks for: selectors, reusable components, data-driven runs, retries, orchestration. What changes is the medium. You write code, keep it in Git, run it in CI, and test Workday's APIs directly rather than through the screen.</p>
+  <div class="verdict">
+    <b>Recommendation: a hybrid, led by Playwright</b>
+    Move browser-only Workday regression, API/RaaS checks and the security access matrix to Playwright with TypeScript. Keep UiPath for cross-application journeys (Workday to SAP, Excel, email, desktop or Citrix) and for anything business users run themselves. Don't rewrite 100 bots. Sort them first.
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 900 540" role="img" aria-label="Concept map: each UiPath building block and its Playwright TypeScript equivalent" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r1"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <text x="200" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">UiPath (what you know)</text>
+      <text x="700" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor">Playwright + TypeScript</text>
+      <text x="450" y="36" text-anchor="middle" font-size="15" fill="currentColor">becomes</text>
+      <g filter="url(#r1)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="40" y="58" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="58" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="110" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="110" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="162" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="162" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="214" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="214" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="266" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="266" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="318" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="318" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="370" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="370" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="422" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="422" width="320" height="38" rx="8" fill="#b2f2bb"/>
+        <rect x="40" y="474" width="320" height="38" rx="8" fill="#ffd8a8"/><rect x="540" y="474" width="320" height="38" rx="8" fill="#ffec99"/>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a1)">
+        <path d="M368 77 Q450 70 532 77"/><path d="M368 129 Q450 122 532 129"/><path d="M368 181 Q450 174 532 181"/>
+        <path d="M368 233 Q450 226 532 233"/><path d="M368 285 Q450 278 532 285"/><path d="M368 337 Q450 330 532 337"/>
+        <path d="M368 389 Q450 382 532 389"/><path d="M368 441 Q450 434 532 441"/><path d="M368 493 Q450 486 532 493"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="200" y="83">Sequence / Flowchart .xaml</text><text x="700" y="83">test() in a .spec.ts file</text>
+        <text x="200" y="135">UI Explorer selector</text><text x="700" y="135">getByRole / getByTestId locator</text>
+        <text x="200" y="187">Object Repository</text><text x="700" y="187">Page Object classes</text>
+        <text x="200" y="239">Delay / Element Exists</text><text x="700" y="239">auto-wait + expect() assertions</text>
+        <text x="200" y="291">Excel-driven For Each Row</text><text x="700" y="291">JSON / CSV + parameterised tests</text>
+        <text x="200" y="343">REFramework Init / End</text><text x="700" y="343">fixtures + beforeEach / afterEach</text>
+        <text x="200" y="395">Orchestrator assets &amp; queues</text><text x="700" y="395">.env secrets + CI variables</text>
+        <text x="200" y="447">Unattended robots on VMs</text><text x="700" y="447">parallel workers in CI containers</text>
+        <text x="200" y="499">Test Manager results</text><text x="700" y="499">HTML report + trace viewer</text>
+      </g>
+    </svg>
+    <figcaption>Nearly every UiPath idea has a direct counterpart in Playwright. The yellow box marks the biggest upgrade: the trace viewer records every action, DOM snapshot and network call of a failed run, so you can step back through it.</figcaption>
+  </figure>
+</header>
+
+<nav aria-label="Sections"><div class="wrap scroll">
+  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
+</div></nav>
+
+<main>
+<section id="release"><div class="wrap">
+  <h2>Workday gives you about five weeks, twice a year</h2>
+  <p>Workday ships two feature releases a year, usually in March (R1) and September (R2), plus weekly service updates. Each feature release lands on your Preview tenant several weeks before production, typically around five. That window is your regression budget. Whatever tool you pick must cover a full regression, security check and retest inside it, every time.</p>
+  <figure>
+    <svg viewBox="0 0 900 420" role="img" aria-label="Timeline of a Workday year: two Preview-to-Production windows of about five weeks, and how to spend each week" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r2"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r2)">
+        <rect x="134" y="92" width="83" height="80" fill="#ffec99" stroke="#1e1e1e" stroke-width="2" rx="6"/>
+        <rect x="542" y="92" width="81" height="80" fill="#ffec99" stroke="#1e1e1e" stroke-width="2" rx="6"/>
+        <line x1="50" y1="200" x2="866" y2="200" stroke="currentColor" stroke-width="2.5"/>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="14">
+        <text x="84" y="222">Jan</text><text x="152" y="222">Feb</text><text x="220" y="222">Mar</text><text x="288" y="222">Apr</text><text x="356" y="222">May</text><text x="424" y="222">Jun</text><text x="492" y="222">Jul</text><text x="560" y="222">Aug</text><text x="628" y="222">Sep</text><text x="696" y="222">Oct</text><text x="764" y="222">Nov</text><text x="832" y="222">Dec</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.5">
+        <line x1="66" y1="194" x2="66" y2="206"/><line x1="98" y1="194" x2="98" y2="206"/><line x1="250" y1="194" x2="250" y2="206"/><line x1="282" y1="194" x2="282" y2="206"/><line x1="314" y1="194" x2="314" y2="206"/><line x1="346" y1="194" x2="346" y2="206"/><line x1="378" y1="194" x2="378" y2="206"/><line x1="410" y1="194" x2="410" y2="206"/><line x1="442" y1="194" x2="442" y2="206"/><line x1="474" y1="194" x2="474" y2="206"/><line x1="506" y1="194" x2="506" y2="206"/><line x1="656" y1="194" x2="656" y2="206"/><line x1="688" y1="194" x2="688" y2="206"/><line x1="720" y1="194" x2="720" y2="206"/><line x1="752" y1="194" x2="752" y2="206"/><line x1="784" y1="194" x2="784" y2="206"/><line x1="816" y1="194" x2="816" y2="206"/><line x1="848" y1="194" x2="848" y2="206"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle" font-size="14">
+        <text x="175" y="118" font-weight="700">R1</text><text x="175" y="138">~5 week</text><text x="175" y="156">window</text>
+        <text x="582" y="118" font-weight="700">R2</text><text x="582" y="138">~5 week</text><text x="582" y="156">window</text>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="14">
+        <text x="134" y="80">Preview</text><text x="217" y="62">Production</text>
+        <text x="542" y="80">Preview</text><text x="623" y="62">Production</text>
+        <text x="458" y="250">small ticks = weekly service updates (run a smoke suite after each)</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a2)"><path d="M217 68 L217 88"/><path d="M623 68 L623 88"/></g>
+      <path d="M175 176 C175 240, 120 250, 110 286" stroke="currentColor" stroke-width="1.5" fill="none" stroke-dasharray="5 5" marker-end="url(#a2)"/>
+      <g filter="url(#r2)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="40" y="292" width="156" height="92" rx="8" fill="#a5d8ff"/>
+        <rect x="206" y="292" width="156" height="92" rx="8" fill="#b2f2bb"/>
+        <rect x="372" y="292" width="156" height="92" rx="8" fill="#b2f2bb"/>
+        <rect x="538" y="292" width="156" height="92" rx="8" fill="#ffc9c9"/>
+        <rect x="704" y="292" width="156" height="92" rx="8" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle" font-size="14">
+        <text x="118" y="316" font-weight="700">Week 1</text><text x="118" y="338">smoke + API</text><text x="118" y="358">release notes triage</text>
+        <text x="284" y="316" font-weight="700">Week 2</text><text x="284" y="338">full regression</text><text x="284" y="358">(UI + API)</text>
+        <text x="450" y="316" font-weight="700">Week 3</text><text x="450" y="338">security matrix</text><text x="450" y="358">+ new features</text>
+        <text x="616" y="316" font-weight="700">Week 4</text><text x="616" y="338">fix config,</text><text x="616" y="358">retest failures</text>
+        <text x="782" y="316" font-weight="700">Week 5</text><text x="782" y="338">final run,</text><text x="782" y="358">sign-off</text>
+      </g>
+    </svg>
+    <figcaption>A typical year, not exact dates: confirm each release calendar on Workday Community. The aim is a full automated regression in week 2, so weeks 3 to 5 go on new features, security changes and fixes rather than on re-running manual scripts.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>Tenants you'll test against</h3><ul><li><b>Preview</b>: gets the new release early, refreshed from production. Your main release target.</li><li><b>Sandbox</b>: a production copy, usually refreshed weekly. Good for stable regression runs.</li><li><b>Implementation tenants</b>: for configuration projects.</li></ul></div>
+    <div class="card"><h3>What actually breaks in a release</h3><ul><li>UI changes: renamed buttons, moved tabs, new prompts</li><li>Business process steps and conditions</li><li>Security domain changes that grant or remove access</li><li>Integration and report output: field names, formats, new required fields</li><li>Calculated fields and validations</li></ul></div>
+  </div>
+</div></section>
+
+<section id="architecture" class="plane"><div class="wrap">
+  <h2>Same job, different plumbing</h2>
+  <p>UiPath runs your tests through a platform you license: Studio, Orchestrator, robots. Playwright is a free library. The "platform" is Git plus whatever CI system your company already has. That one difference drives cost, speed, review culture and how you'll spend your day.</p>
+  <figure>
+    <svg viewBox="0 0 900 460" role="img" aria-label="Side-by-side architecture: UiPath Studio, Orchestrator and robots versus Playwright code in Git, CI pipeline and parallel workers, both driving the Workday tenant" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r3"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <text x="225" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">UiPath</text>
+      <text x="675" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">Playwright</text>
+      <g filter="url(#r3)" stroke="#1e1e1e" stroke-width="2">
+        <line x1="450" y1="20" x2="450" y2="330" stroke="currentColor" stroke-dasharray="6 6"/>
+        <rect x="40" y="50" width="230" height="52" rx="8" fill="#ffd8a8"/>
+        <rect x="40" y="148" width="230" height="52" rx="8" fill="#ffd8a8"/>
+        <rect x="40" y="246" width="230" height="52" rx="8" fill="#ffd8a8"/>
+        <rect x="300" y="148" width="128" height="52" rx="8" fill="#e9ecef"/>
+        <rect x="480" y="50" width="230" height="52" rx="8" fill="#b2f2bb"/>
+        <rect x="480" y="148" width="230" height="52" rx="8" fill="#b2f2bb"/>
+        <rect x="480" y="246" width="230" height="24" rx="6" fill="#b2f2bb"/>
+        <rect x="490" y="262" width="230" height="24" rx="6" fill="#b2f2bb"/>
+        <rect x="500" y="278" width="230" height="24" rx="6" fill="#b2f2bb"/>
+        <rect x="742" y="148" width="128" height="52" rx="8" fill="#ffec99"/>
+        <rect x="40" y="370" width="830" height="60" rx="10" fill="#a5d8ff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="155" y="82">Studio (.xaml)</text>
+        <text x="155" y="180">Orchestrator</text>
+        <text x="155" y="270">Unattended robots</text><text x="155" y="290" font-size="13">1 licence per runtime</text>
+        <text x="364" y="172" font-size="14">Test Manager</text><text x="364" y="190" font-size="13">/ Insights</text>
+        <text x="595" y="82">VS Code + Git repo</text>
+        <text x="595" y="180">CI pipeline</text>
+        <text x="615" y="295" font-size="14">N parallel workers</text>
+        <text x="806" y="172" font-size="14">HTML report</text><text x="806" y="190" font-size="13">+ traces</text>
+        <text x="455" y="406" font-size="18">Workday tenant (Preview / Sandbox): UI + REST + SOAP + RaaS</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a3)">
+        <path d="M155 104 L155 144"/><path d="M155 202 L155 242"/><path d="M272 262 Q330 250 352 204"/>
+        <path d="M595 104 L595 144"/><path d="M595 202 L595 242"/><path d="M734 280 Q790 268 806 204"/>
+        <path d="M155 300 L155 366"/><path d="M615 304 L615 366"/>
+      </g>
+      <g fill="currentColor" font-size="14">
+        <text x="163" y="130">publish package</text><text x="163" y="228">schedule job</text>
+        <text x="603" y="130">push / pull request + review</text><text x="603" y="228">shard tests</text>
+        <text x="330" y="272">results</text><text x="812" y="262">results</text>
+        <text x="163" y="342">drives the screen</text><text x="623" y="342">browser + direct API calls</text>
+      </g>
+    </svg>
+    <figcaption>Left: tests are packages deployed to licensed robots. Right: tests are code reviewed in pull requests, then fanned out to as many parallel workers as your CI allows, at no licence cost. Playwright's direct API calls are what make API, RaaS and security-matrix testing fast.</figcaption>
+  </figure>
+</div></section>
+
+<section id="scores"><div class="wrap">
+  <h2>Playwright wins on browser and API testing; UiPath wins once you leave the browser</h2>
+  <p>My assessment for Workday release testing specifically, out of 5. A longer bar is better. For licence cost, a longer bar means cheaper.</p>
+  <div class="legend"><span class="lu">UiPath</span><span class="lp">Playwright + TypeScript</span></div>
+  <div class="bars" id="bars"></div>
+  <p class="note">Scores are a practitioner judgement, not a benchmark. Weight them by what your Workday programme actually tests.</p>
+</div></section>
+
+<section id="compare" class="plane"><div class="wrap">
+  <h2>Side by side, criterion by criterion</h2>
+  <table class="stack">
+    <thead><tr><th>Criterion</th><th>UiPath</th><th>Playwright + TypeScript</th></tr></thead>
+    <tbody id="cmp"></tbody>
+  </table>
+</div></section>
+
+<section id="strategy"><div class="wrap">
+  <h2>Test Workday from the bottom up: APIs first, screens last</h2>
+  <p>Most UiPath Workday suites are all UI: log in, click, type, check. That is the slowest and most brittle layer. Playwright lets you push most checks down to the API and report layer, where a run takes seconds and isn't affected by UI changes in a release.</p>
+  <figure>
+    <svg viewBox="0 0 900 420" role="img" aria-label="Test pyramid for Workday: a wide base of API and report checks, then security access matrix, then UI journeys, with exploratory testing at the top" font-family="Kalam, 'Comic Sans MS', cursive" font-size="16">
+      <defs>
+        <filter id="r4"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#r4)" stroke="#1e1e1e" stroke-width="2">
+        <polygon points="40,390 560,390 495,300 105,300" fill="#a5d8ff"/>
+        <polygon points="105,300 495,300 434,215 166,215" fill="#ffc9c9"/>
+        <polygon points="166,215 434,215 372,130 228,130" fill="#b2f2bb"/>
+        <polygon points="228,130 372,130 300,30" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="300" y="342" font-weight="700">API, RaaS &amp; integration checks</text><text x="300" y="366" font-size="14">request fixture: REST, SOAP, reports</text>
+        <text x="300" y="256" font-weight="700">Security access matrix</text><text x="300" y="278" font-size="14">API diff + proxy sampling</text>
+        <text x="300" y="172" font-weight="700">UI journeys</text><text x="300" y="194" font-size="14">hire, change job, terminate</text>
+        <text x="300" y="104" font-size="14">exploratory</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 5"><line x1="510" y1="345" x2="590" y2="345"/><line x1="455" y1="258" x2="590" y2="258"/><line x1="395" y1="172" x2="590" y2="172"/><line x1="335" y1="80" x2="590" y2="80"/></g>
+      <g fill="currentColor" font-size="15">
+        <text x="600" y="338">~60% of checks · seconds each</text><text x="600" y="358">survives UI changes</text>
+        <text x="600" y="251">~20% · every persona × task</text><text x="600" y="271">catches over-granted access</text>
+        <text x="600" y="165">~15% · end-to-end business process</text><text x="600" y="185">+ screenshot checks on key pages</text>
+        <text x="600" y="73">~5% · humans on new features</text><text x="600" y="93">from release notes</text>
+      </g>
+    </svg>
+    <figcaption>The proportions are a starting point. The principle is fixed: check data and permissions through APIs and reports, and keep UI automation for the handful of business processes that must work end to end in the browser.</figcaption>
+  </figure>
+</div></section>
+
+<section id="api" class="plane"><div class="wrap">
+  <h2>API testing: the biggest gain over UiPath</h2>
+  <p>UiPath can call Workday through the HTTP Request activity, the Workday activities package or Integration Service connectors. That works, but assertions, schema checks and parallel data-driven runs are awkward to build in a workflow designer. Playwright's <code>request</code> fixture is a full HTTP client inside the test runner, with the same <code>expect</code>, retries, tags and reports as your UI tests.</p>
+  <div class="cols">
+    <div class="card"><h3>REST API</h3><p>JSON over HTTPS with OAuth 2.0 (API client + refresh token). The easiest to test: workers, organisations, time off and more.</p></div>
+    <div class="card"><h3>SOAP web services</h3><p>The broadest coverage (Human_Resources, Staffing, Payroll…). Post an XML envelope as text, then parse the reply with <code>fast-xml-parser</code>. Usually authenticated as an Integration System User (ISU).</p></div>
+    <div class="card"><h3>Reports-as-a-Service (RaaS)</h3><p>Any advanced custom report, exposed as a web service and returning JSON with <code>?format=json</code>. Your secret weapon: build QA reports for exactly the fields you need to check.</p></div>
+  </div>
+  <h3>RaaS regression check</h3>
+  <div class="code"><pre><code>// tests/api/active-workers.api.spec.ts
+import { test, expect } from '@playwright/test';
+
+const env = process.env;
+const basic = 'Basic ' + Buffer.from(`${env.WD_ISU_USER}:${env.WD_ISU_PASS}`).toString('base64');
+
+test('RaaS QA_Active_Workers returns valid rows @api @regression', async ({ request }) =&gt; {
+  const url = `${env.WD_SERVICES_HOST}/ccx/service/customreport2/${env.WD_TENANT}/${env.WD_REPORT_OWNER}/QA_Active_Workers`;
+  const res = await request.get(url, { params: { format: 'json' }, headers: { Authorization: basic } });
+
+  expect(res.status()).toBe(200);
+  const { Report_Entry: rows } = await res.json();
+  expect(rows.length).toBeGreaterThan(0);
+
+  for (const row of rows) {
+    expect.soft(row.Employee_ID, 'every worker has an ID').toBeTruthy();
+    expect.soft(row.Cost_Center, `cost centre for ${row.Employee_ID}`).toMatch(/^CC\d{4}$/);
+  }
+});</code></pre></div>
+  <h3>REST with OAuth, token shared through a fixture</h3>
+  <div class="code"><pre><code>// src/fixtures/workday-api.ts
+import { test as base, APIRequestContext, request } from '@playwright/test';
+
+export const test = base.extend&lt;{ wd: APIRequestContext }&gt;({
+  wd: async ({}, use) =&gt; {
+    const e = process.env;
+    const auth = await request.newContext();
+    const tok = await auth.post(`${e.WD_SERVICES_HOST}/ccx/oauth2/${e.WD_TENANT}/token`, {
+      headers: { Authorization: 'Basic ' + Buffer.from(`${e.WD_CLIENT_ID}:${e.WD_CLIENT_SECRET}`).toString('base64') },
+      form: { grant_type: 'refresh_token', refresh_token: e.WD_REFRESH_TOKEN! },
+    });
+    const { access_token } = await tok.json();
+    const wd = await request.newContext({
+      baseURL: `${e.WD_SERVICES_HOST}/ccx/api/v1/${e.WD_TENANT}/`,
+      extraHTTPHeaders: { Authorization: `Bearer ${access_token}` },
+    });
+    await use(wd);            // like REFramework Init → Process → End
+    await wd.dispose(); await auth.dispose();
+  },
+});
+
+// tests/api/workers.api.spec.ts
+import { test } from '../../src/fixtures/workday-api';
+import { expect } from '@playwright/test';
+
+test('worker lookup returns the seeded test worker @api', async ({ wd }) =&gt; {
+  const res = await wd.get('workers', { params: { search: 'QA_Seed_Worker_01' } });
+  await expect(res).toBeOK();
+  expect((await res.json()).total).toBe(1);
+});</code></pre></div>
+  <p class="note">Hosts, tenant names and report owners come from your tenant's "View API Clients" and report web-service URLs. Endpoint versions differ by tenant, so check yours before relying on these paths.</p>
+</div></section>
+
+<section id="security"><div class="wrap">
+  <h2>Security access testing: turn the access matrix into tests</h2>
+  <p>Workday security is security groups, domains and business-process policies. A release or configuration change can quietly grant or remove access. Testing it by proxying as each user and clicking around doesn't scale. Turn your expected-access matrix into data, generate one test per row, and check each row two ways.</p>
+  <figure>
+    <svg viewBox="0 0 900 360" role="img" aria-label="Security access test flow: expected access matrix generates one test per row, checked via report API and via UI proxy, then a diff report of unexpected grants and lost access" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r5"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r5)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="130" width="170" height="90" rx="8" fill="#ffec99"/>
+        <rect x="236" y="140" width="150" height="70" rx="8" fill="#e9ecef"/>
+        <rect x="440" y="36" width="220" height="90" rx="8" fill="#a5d8ff"/>
+        <rect x="440" y="224" width="220" height="90" rx="8" fill="#b2f2bb"/>
+        <rect x="712" y="130" width="168" height="90" rx="8" fill="#ffc9c9"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="105" y="160" font-weight="700">Expected access</text><text x="105" y="182">persona × task</text><text x="105" y="202">→ allow / deny</text>
+        <text x="311" y="170" font-weight="700">for…of rows</text><text x="311" y="192">1 test per row</text>
+        <text x="550" y="64" font-weight="700">All personas, via API</text><text x="550" y="86">RaaS: groups + domains</text><text x="550" y="106">diff against matrix</text>
+        <text x="550" y="252" font-weight="700">Sample, via UI</text><text x="550" y="274">Start Proxy as persona</text><text x="550" y="294">task visible / hidden?</text>
+        <text x="796" y="160" font-weight="700">Diff report</text><text x="796" y="182">unexpected grants</text><text x="796" y="202">lost access</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a5)">
+        <path d="M192 175 L232 175"/>
+        <path d="M388 160 Q410 90 436 82"/><path d="M388 190 Q410 260 436 268"/>
+        <path d="M662 82 Q690 90 708 160"/><path d="M662 268 Q690 260 708 190"/>
+      </g>
+      <g fill="currentColor" font-size="13">
+        <text x="330" y="100" text-anchor="middle">fast, complete</text><text x="320" y="252" text-anchor="middle">slower, proves the</text><text x="320" y="268" text-anchor="middle">user really sees it</text>
+      </g>
+    </svg>
+    <figcaption>The matrix is the single source of truth: one row per persona and task with "allow" or "deny". The API path checks every row in minutes. The UI path, using Workday's Start Proxy in non-production tenants, confirms a sample from the user's point of view.</figcaption>
+  </figure>
+  <h3>Data-driven access test</h3>
+  <div class="code"><pre><code>// test-data/generated/access-matrix.json  (built from access-matrix.xlsx by scripts/excel-to-json.ts)
+// [{ "persona": "HR Partner", "user": "qa_hrp_01", "task": "Hire Employee", "expect": "allow" }, ...]
+
+// tests/security/access.ui.spec.ts
+import { test, expect } from '@playwright/test';
+import matrix from '../../test-data/generated/access-matrix.json';
+import { WorkdayShell } from '../../src/pages/workday-shell';
+
+for (const row of matrix) {
+  test(`${row.persona} ${row.expect === 'allow' ? 'CAN' : 'CANNOT'} run "${row.task}" @security`, async ({ page }) =&gt; {
+    const wd = new WorkdayShell(page);
+    await wd.startProxy(row.user);
+    await wd.search(row.task);
+
+    const task = page.getByRole('link', { name: row.task, exact: true });
+    if (row.expect === 'allow') await expect(task).toBeVisible();
+    else await expect(task).toHaveCount(0);
+  });
+}</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Good practice</h3><ul><li>Keep the matrix in Git. Every change to it goes through a pull request the security team approves.</li><li>Test denials as hard as grants: over-granted access is the audit finding.</li><li>Diff domain-policy reports between Preview and production at each release to spot changes Workday delivered.</li><li>Tag runs <code>@security</code> so you can run them alone after every security change, not just at release time.</li></ul></div>
+    <div class="card"><h3>Watch out for</h3><ul><li>Proxy is a powerful permission. Use it only in non-production tenants with a dedicated test account.</li><li>Search results depend on indexing and on a role's context (organisation, supervisory org). Pick a worker each persona really has access to.</li><li>Screenshots and traces can capture personal data. Mask fields and keep artifacts out of public storage.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="ui" class="plane"><div class="wrap">
+  <h2>UI automation: Workday's <code>data-automation-id</code> is your selector</h2>
+  <p>Workday renders most controls with a <code>data-automation-id</code> attribute that stays fairly stable across releases. In UiPath you probably already lean on it in selectors. In Playwright, set it as the test ID attribute once, and <code>getByTestId()</code> reads cleanly everywhere. Combine it with role-based locators (<code>getByRole('button', {name: 'Submit'})</code>) and you rarely need XPath.</p>
+  <h3>Config: one place for tenants, auth, retries and reports</h3>
+  <div class="code"><pre><code>// playwright.config.ts
+import { defineConfig, devices } from '@playwright/test';
+import 'dotenv/config';
+
+export default defineConfig({
+  testDir: './tests',
+  timeout: 120_000,                       // Workday pages can be slow on Preview
+  expect: { timeout: 20_000 },
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 4 : 2,
+  reporter: [
+    ['html', { open: 'never' }],
+    ['junit', { outputFile: 'results/junit.xml' }],
+    ['./reporters/workday-reporter.ts'],   // Excel results + Teams card (see Reports)
+  ],
+  use: {
+    baseURL: process.env.WD_UI_URL,         // https://&lt;host&gt;/&lt;tenant&gt;
+    testIdAttribute: 'data-automation-id',  // getByTestId() → Workday's own hooks
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { trace: 'off', screenshot: 'off' } },  // no passwords in traces
+    { name: 'api', testMatch: /\.api\.spec\.ts/ },
+    {
+      name: 'ui',
+      testMatch: /\.ui\.spec\.ts/,
+      dependencies: ['setup'],               // log in once, reuse the session
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/admin.json' },
+    },
+  ],
+});</code></pre></div>
+  <h3>Log in once, reuse the session in every test</h3>
+  <div class="code"><pre><code>// tests/auth.setup.ts
+import { test as setup, expect } from '@playwright/test';
+import { secret } from '../src/utils/secrets';
+
+setup('sign in to the test tenant', async ({ page }) =&gt; {
+  await page.goto('login.htmld');
+  await page.getByTestId('userName').fill(secret('WD_TEST_USER'));
+  await page.getByTestId('password').fill(secret('WD_TEST_PASS'));
+  await page.getByTestId('goButton').click();
+  await expect(page.getByTestId('globalSearchInput')).toBeVisible();
+  await page.context().storageState({ path: '.auth/admin.json' });  // add .auth/ to .gitignore
+});</code></pre></div>
+  <h3>Page object: your Object Repository, as code</h3>
+  <div class="code"><pre><code>// src/pages/workday-shell.ts
+import { Page, expect } from '@playwright/test';
+
+export class WorkdayShell {
+  constructor(private page: Page) {}
+
+  async search(text: string) {
+    const box = this.page.getByTestId('globalSearchInput');
+    await box.fill(text);
+    await box.press('Enter');
+  }
+
+  /** Workday "prompt" fields: type, press Enter, pick the exact match */
+  async choosePrompt(label: string, value: string) {
+    const field = this.page.getByLabel(label);
+    await field.fill(value);
+    await field.press('Enter');
+    await this.page.getByTestId('promptOption').filter({ hasText: value }).first().click();
+  }
+
+  async startProxy(user: string) {
+    await this.search('Start Proxy');
+    await this.page.getByRole('link', { name: 'Start Proxy' }).click();
+    await this.choosePrompt('User to Proxy As', user);
+    await this.page.getByRole('button', { name: 'OK' }).click();
+    await expect(this.page.getByTestId('globalSearchInput')).toBeVisible();
+  }
+}</code></pre></div>
+  <p class="note">Automation IDs and labels shown here are typical but can differ by tenant and release: inspect them in DevTools or record them with <code>npx playwright codegen</code> before relying on them. If your tenant uses SSO with MFA, ask for a test account with Workday's native login in non-production tenants, or reuse a saved session; never script around MFA.</p>
+  <div class="cols">
+    <div class="card"><h3>UiPath habits to drop</h3><ul><li><b>Delay</b> activities: Playwright waits for each element automatically before acting.</li><li>"Element Exists then If": use <code>expect(locator).toBeVisible()</code>, which retries until its timeout.</li><li>Wildcard and index selectors (<code>idx='3'</code>): filter by text or role instead.</li><li>Writing a log line as a check: a step that doesn't assert anything doesn't test anything.</li></ul></div>
+    <div class="card"><h3>Playwright tools you'll love</h3><ul><li><b>codegen</b>: a recorder that writes locator code, like UiPath's recorder.</li><li><b>UI mode</b> (<code>--ui</code>): watch, time-travel and re-run tests.</li><li><b>Trace viewer</b>: every step, DOM snapshot and network call from a failed CI run.</li><li><b>Playwright agents</b> (planner, generator, healer) and the Playwright MCP server, for AI-assisted test writing and repair.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="selectors"><div class="wrap">
+  <h2>Selectors on dynamic ERP screens: Playwright is stricter, UiPath is more forgiving</h2>
+  <p>Workday and Salesforce generate their pages at run time. IDs change between sessions, the same button can exist twice in the page, lists load as you scroll, and Salesforce Lightning hides components inside shadow DOM. Both tools can cope, but they handle uncertainty in opposite ways, and that decides which is better where.</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="How each tool finds an element: UiPath falls back from strict selector to fuzzy selector to image matching; Playwright requires exactly one actionable match and retries until a timeout" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r11"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="29"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r11)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="60" width="150" height="60" rx="8" fill="#ffd8a8"/>
+        <rect x="210" y="60" width="150" height="60" rx="8" fill="#ffd8a8"/>
+        <rect x="400" y="60" width="150" height="60" rx="8" fill="#ffd8a8"/>
+        <rect x="590" y="60" width="150" height="60" rx="8" fill="#ffc9c9"/>
+        <rect x="780" y="60" width="100" height="60" rx="8" fill="#e9ecef"/>
+        <rect x="20" y="200" width="150" height="60" rx="8" fill="#b2f2bb"/>
+        <rect x="210" y="200" width="150" height="60" rx="8" fill="#b2f2bb"/>
+        <rect x="400" y="200" width="150" height="60" rx="8" fill="#ffec99"/>
+        <rect x="590" y="200" width="150" height="60" rx="8" fill="#ffec99"/>
+        <rect x="780" y="200" width="100" height="60" rx="8" fill="#e9ecef"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="95" y="86" font-weight="700">Target</text><text x="95" y="106" font-size="13">selector + anchor</text>
+        <text x="285" y="86" font-weight="700">Strict selector</text><text x="285" y="106" font-size="13">exact attributes</text>
+        <text x="475" y="86" font-weight="700">Fuzzy selector</text><text x="475" y="106" font-size="13">closest match</text>
+        <text x="665" y="86" font-weight="700">Image / CV</text><text x="665" y="106" font-size="13">looks like it</text>
+        <text x="830" y="95" font-weight="700">Act</text>
+        <text x="95" y="226" font-weight="700">Locator</text><text x="95" y="246" font-size="13">a query, not a node</text>
+        <text x="285" y="226" font-weight="700">Find matches</text><text x="285" y="246" font-size="13">in DOM + shadow DOM</text>
+        <text x="475" y="226" font-weight="700">Exactly one?</text><text x="475" y="246" font-size="13">strict mode</text>
+        <text x="665" y="226" font-weight="700">Actionable?</text><text x="665" y="246" font-size="13">visible, stable, enabled</text>
+        <text x="830" y="235" font-weight="700">Act</text>
+      </g>
+      <g fill="currentColor" font-size="17" font-weight="700"><text x="20" y="44">UiPath</text><text x="20" y="184">Playwright</text></g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a11)">
+        <path d="M172 90 L206 90"/><path d="M362 90 L396 90"/><path d="M552 90 L586 90"/><path d="M742 90 L776 90"/>
+        <path d="M285 58 Q560 10 826 56"/>
+        <path d="M172 230 L206 230"/><path d="M362 230 L396 230"/><path d="M552 230 L586 230"/><path d="M742 230 L776 230"/>
+        <path d="M665 262 C665 310, 285 310, 285 264"/>
+      </g>
+      <g fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="560" y="28">found</text><text x="380" y="140">not found</text><text x="570" y="140">not found</text>
+        <text x="475" y="320">not yet: retry until timeout</text><text x="560" y="190">yes</text><text x="760" y="190">yes</text>
+      </g>
+      <text x="475" y="278" fill="currentColor" font-size="13" text-anchor="middle">2+ matches: error</text>
+    </svg>
+    <figcaption>UiPath keeps going by accepting looser matches, which rescues runs but can click a similar-looking wrong element. Playwright refuses to guess: two matches is an error, and it waits until the single match can actually be clicked. For a test, failing loudly is the safer behaviour.</figcaption>
+  </figure>
+
+  <h3>Which is better?</h3>
+  <div class="cols">
+    <div class="card"><h3><span class="tag p">Playwright</span> for web ERPs</h3><ul><li>Locators read like the screen: <code>getByRole('button', { name: 'Submit' })</code>.</li><li>Strict mode catches ambiguity at once, instead of clicking the first of two matches.</li><li>Waits for the element to be ready before every action; no Delay or Wait Element Vanish.</li><li>Reaches inside Salesforce's shadow DOM automatically (except with XPath).</li><li>Chaining and filtering express "the Actions button in the row containing EMP-1002" in one line.</li></ul></div>
+    <div class="card"><h3><span class="tag u">UiPath</span> when the DOM can't help</h3><ul><li>Fuzzy, image and computer-vision targeting work where there is no usable HTML: Citrix, remote desktops, canvas-drawn screens.</li><li>Anchors find a field by the label next to it without writing code.</li><li>The Object Repository and UI Explorer suit people who don't read HTML.</li><li>The same targeting works in desktop apps such as SAP GUI and Excel.</li></ul></div>
+  </div>
+  <p>The rules for a good selector are the same in both tools. What differs is how much the tool helps you follow them, and in the browser Playwright helps more.</p>
+
+  <h3>The stability ladder: pick the highest rung that works</h3>
+  <figure>
+    <svg viewBox="0 0 900 390" role="img" aria-label="Selector stability ladder from most stable to least: test ID attribute, role and accessible name, form label, text within a scoped container, CSS class or structure, generated IDs, index or image" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r12"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="33"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r12)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="90" y="20" width="380" height="48" rx="8" fill="#b2f2bb"/>
+        <rect x="90" y="80" width="380" height="48" rx="8" fill="#d8f5a2"/>
+        <rect x="90" y="140" width="380" height="48" rx="8" fill="#ffec99"/>
+        <rect x="90" y="200" width="380" height="48" rx="8" fill="#ffd8a8"/>
+        <rect x="90" y="260" width="380" height="48" rx="8" fill="#ffc9c9"/>
+        <rect x="90" y="320" width="380" height="48" rx="8" fill="#ffa8a8"/>
+      </g>
+      <path d="M50 366 L50 24" stroke="currentColor" stroke-width="2.5" fill="none" marker-end="url(#a12)" filter="url(#r12)"/>
+      <text x="36" y="200" fill="currentColor" text-anchor="middle" transform="rotate(-90 36 200)">more stable</text>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="280" y="50" font-weight="700">1 · Test ID attribute</text>
+        <text x="280" y="110" font-weight="700">2 · Role + accessible name</text>
+        <text x="280" y="170" font-weight="700">3 · Label of a form field</text>
+        <text x="280" y="230" font-weight="700">4 · Text inside a scoped container</text>
+        <text x="280" y="290" font-weight="700">5 · CSS classes, DOM structure</text>
+        <text x="280" y="350" font-weight="700">6 · Generated IDs, index, image</text>
+      </g>
+      <g fill="currentColor" font-size="14">
+        <text x="500" y="40">Workday data-automation-id</text><text x="500" y="60">data-testid in your own Salesforce LWCs</text>
+        <text x="500" y="100">button "Submit", link "Hire Employee"</text><text x="500" y="120">UiPath: tag + aaname</text>
+        <text x="500" y="160">"Account Name", "Effective Date"</text><text x="500" y="180">UiPath: anchor on the label</text>
+        <text x="500" y="220">the row that contains EMP-1002</text><text x="500" y="240">never "row 3"</text>
+        <text x="500" y="280">slds-* classes, div &gt; div:nth-child(3)</text><text x="500" y="300">change with UI updates</text>
+        <text x="500" y="340">input-347, idx='4', a screenshot</text><text x="500" y="360">change every session or release</text>
+      </g>
+    </svg>
+    <figcaption>Rungs 1 to 3 survive most releases. Rung 4 is fine when the text is your own test data. Rungs 5 and 6 are a last resort and need a comment saying why. Salesforce ships three releases a year and Workday two, so a selector on the bottom rungs gets rewritten several times a year.</figcaption>
+  </figure>
+
+  <h3>The same target in both tools</h3>
+  <table class="stack">
+    <thead><tr><th>Target</th><th>UiPath selector</th><th>Playwright locator</th></tr></thead>
+    <tbody>
+      <tr><td>Workday Submit button</td><td><code>&lt;webctrl tag='BUTTON' aaname='Submit' /&gt;</code></td><td><code>page.getByRole('button', { name: 'Submit', exact: true })</code></td></tr>
+      <tr><td>Workday global search</td><td>Target with the search box's automation ID, if UI Explorer lists it</td><td><code>page.getByTestId('globalSearchInput')</code></td></tr>
+      <tr><td>Salesforce field</td><td>Anchor: label "Account Name" plus the input next to it</td><td><code>page.getByLabel('Account Name')</code></td></tr>
+      <tr><td>Row by business key</td><td><code>&lt;webctrl tag='TR' innertext='*{{EmployeeId}}*' /&gt;</code></td><td><code>page.getByRole('row').filter({ hasText: employeeId })</code></td></tr>
+      <tr><td>Button inside that row</td><td>Find Element on the row, then a partial selector from it</td><td><code>…filter({ hasText: employeeId }).getByRole('button', { name: /actions/i })</code></td></tr>
+      <tr><td>Avoid in both</td><td><code>id='input-347'</code>, <code>idx='4'</code>, long <code>css-selector</code> paths</td><td><code>#input-347</code>, <code>.nth(3)</code>, XPath with positions</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Selectors in UiPath vary by version and design mode (classic or modern). Automation IDs in Workday and labels in Salesforce depend on your tenant or org and its language. Confirm each one in UI Explorer or Playwright's "Pick locator" before relying on it.</p>
+
+  <h3>Dynamic-content patterns and how each tool handles them</h3>
+  <table class="stack">
+    <thead><tr><th>Pattern</th><th>Where you'll see it</th><th>UiPath</th><th>Playwright</th></tr></thead>
+    <tbody>
+      <tr><td>IDs regenerated each session</td><td>Salesforce <code>input-123</code>, Workday numeric IDs</td><td>Untick <code>id</code> in the selector; use <code>aaname</code>, <code>tag</code> and anchors</td><td>Use role, label or test ID; never <code>#id</code></td></tr>
+      <tr><td>The same element twice, one hidden</td><td>Salesforce console tabs keep earlier records in the page</td><td>Add <code>visibleinnertext</code> or scope to the active tab container</td><td><code>.filter({ visible: true })</code>, or scope to the active tab first</td></tr>
+      <tr><td>Popup lists away from their field</td><td>Workday prompts, Salesforce combobox options</td><td>Separate target for the popup item, often with a dynamic <code>{{value}}</code></td><td><code>page.getByRole('option', { name: value })</code> on the page, not inside the field</td></tr>
+      <tr><td>Lists that load on scroll</td><td>Salesforce list views, Workday grids</td><td>Search or filter first; scroll in a loop only if you must</td><td>Search or filter first, or get the data from the API; <code>scrollIntoViewIfNeeded()</code> otherwise</td></tr>
+      <tr><td>Spinners and partial loads</td><td>Every save, every tab switch</td><td>Wait Element Vanish, Check App State</td><td><code>await expect(spinner).toBeHidden()</code>, or just assert on the next element</td></tr>
+      <tr><td>Shadow DOM</td><td>Salesforce Lightning Web Components</td><td>Supported in modern UI Automation; selectors get long</td><td>CSS and role locators pierce open shadow roots; XPath does not</td></tr>
+      <tr><td>iframes</td><td>Salesforce Visualforce pages, embedded tools</td><td>Frame appears in the full selector</td><td><code>page.frameLocator('iframe[title="…"]')</code></td></tr>
+      <tr><td>Translated labels</td><td>Multi-country tenants and orgs</td><td>Selectors with text break per language</td><td>Prefer test IDs; run test users in one language</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Playwright locators for Workday and Salesforce</h3>
+  <div class="code"><pre><code>// Workday: config sets testIdAttribute to 'data-automation-id'
+await page.getByTestId('globalSearchInput').fill('Hire Employee');
+await page.getByRole('link', { name: 'Hire Employee', exact: true }).click();
+
+// UiPath-anchor equivalent: the field container that holds a given label
+// (the container element varies; inspect your tenant)
+const org = page.locator('li').filter({ has: page.getByText('Supervisory Organization', { exact: true }) });
+await org.getByRole('textbox').fill('Global HR');
+await page.getByRole('option', { name: 'Global HR' }).click();     // popup lives elsewhere in the page
+
+// Salesforce Lightning
+await page.getByRole('tab', { name: 'Details' }).click();
+await expect(page.getByLabel('Account Name')).toHaveValue('Acme Corp');
+
+// Console apps keep earlier records in the DOM: act only on the visible one
+await page.getByRole('button', { name: 'Edit', exact: true }).filter({ visible: true }).click();
+
+// Row by business key, never by position
+await page.getByRole('row')
+  .filter({ hasText: 'Acme Corp' })
+  .getByRole('button', { name: /show actions/i })
+  .click();
+
+// Wait for the save to finish by asserting on what should appear next
+await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</code></pre></div>
+
+  <h3>Best practice in each tool</h3>
+  <div class="cols">
+    <div class="card"><h3>UiPath</h3><ul><li>Use modern design with Unified Target: strict selector first, fuzzy and image as fallbacks, plus an anchor for form fields.</li><li>Untick volatile attributes (<code>id</code>, <code>idx</code>, generated <code>css-selector</code>, <code>class</code>) in UI Explorer; keep <code>tag</code>, <code>aaname</code> and stable names.</li><li>Put dynamic values in variables (<code>{{EmployeeId}}</code>) instead of broad <code>*</code> wildcards.</li><li>Keep selectors partial inside Use Application/Browser, and store them in the Object Repository.</li><li>Replace Delay with Check App State or Wait Element Vanish.</li><li>Reserve image and computer-vision targeting for Citrix or screens without HTML.</li></ul></div>
+    <div class="card"><h3>Playwright</h3><ul><li>Set <code>testIdAttribute: 'data-automation-id'</code> for Workday; ask your Salesforce developers to add <code>data-testid</code> to custom components.</li><li>Prefer <code>getByRole</code> and <code>getByLabel</code> for standard Salesforce components and Workday buttons.</li><li>Scope first, then find: section or row, then the control inside it.</li><li>Never use <code>waitForTimeout</code>; assert on the next expected state.</li><li>Keep every locator in a page object, so a release change is a one-line fix.</li><li>Turn on <code>eslint-plugin-playwright</code> rules such as <code>no-raw-locators</code>, <code>no-nth-methods</code> and <code>no-wait-for-timeout</code> to enforce all of this in code review.</li></ul></div>
+  </div>
+  <p>A good habit in both tools: when a selector breaks in a release, don't just patch it. Move it one rung up the ladder, so it doesn't break again next release.</p>
+</div></section>
+
+<section id="regression" class="plane"><div class="wrap">
+  <h2>Regression: tag everything, run the right slice at the right time</h2>
+  <p>In UiPath you'd build separate test sets in Test Manager. In Playwright, tags in test titles do the job, and CI chooses which slice to run.</p>
+  <table class="stack">
+    <thead><tr><th>When</th><th>Run</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td>Every weekly service update</td><td>Smoke: log-in, search, 10 critical tasks, key API calls</td><td><code>npx playwright test --grep @smoke</code></td></tr>
+      <tr><td>Preview tenant lands (week 1–2)</td><td>Full regression, UI and API</td><td><code>npx playwright test --grep "@regression|@api"</code></td></tr>
+      <tr><td>Any security configuration change</td><td>Access matrix</td><td><code>npx playwright test --grep @security</code></td></tr>
+      <tr><td>Before sign-off (week 5)</td><td>Everything, plus the failures you fixed</td><td><code>npx playwright test --last-failed</code> then the full run</td></tr>
+    </tbody>
+  </table>
+  <h3>Screenshot comparison for key pages</h3>
+  <div class="code"><pre><code>test('worker profile layout is unchanged @regression @visual', async ({ page }) =&gt; {
+  await page.goto(`d/inst/${process.env.WD_SEED_WORKER_IID}.htmld`);
+  await expect(page).toHaveScreenshot('worker-profile.png', {
+    mask: [page.getByTestId('pageHeaderTitleText'), page.locator('time')],  // hide names and dates
+    maxDiffPixelRatio: 0.02,
+  });
+});</code></pre></div>
+  <p class="note">Screenshot baselines catch layout and label changes that functional checks miss. Expect to accept new baselines (<code>--update-snapshots</code>) after each release once you've reviewed the differences. The worker URL pattern above is a placeholder; take one from your tenant.</p>
+  <h3>Test data</h3>
+  <ul><li>Seed data with known IDs (<code>QA_Seed_Worker_01</code>) through EIB or the API after each tenant refresh, rather than depending on whatever production data was copied.</li><li>Generate unique values for anything a test creates (<code>`QA-${Date.now()}`</code>) so parallel workers don't collide.</li><li>Use API calls to set up and clean up (create a worker by API, then test the change-job journey in the UI). This is the biggest speed-up over all-UI UiPath flows.</li></ul>
+</div></section>
+
+<section id="reliability"><div class="wrap">
+  <h2>Flaky tests: find the cause, don't hide it with retries</h2>
+  <p>In UiPath, a Retry Scope that eventually passes counts as a success. In a test suite, a test that passes only on its second try is a warning. Either the test is unreliable or Workday is, and you need to know which. Retries in CI are there so you can diagnose the problem, not so you can forget it: Playwright reports such tests as "flaky", and every flaky test needs an owner and a fix.</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="Flaky-test triage: read the trace, identify one of five causes, apply the matching fix" font-family="Kalam, 'Comic Sans MS', cursive" font-size="14">
+      <defs>
+        <filter id="r13"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="37"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r13)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="130" width="150" height="70" rx="8" fill="#ffc9c9"/>
+        <rect x="210" y="130" width="150" height="70" rx="8" fill="#ffec99"/>
+        <rect x="420" y="20" width="200" height="44" rx="8" fill="#e9ecef"/>
+        <rect x="420" y="82" width="200" height="44" rx="8" fill="#e9ecef"/>
+        <rect x="420" y="144" width="200" height="44" rx="8" fill="#e9ecef"/>
+        <rect x="420" y="206" width="200" height="44" rx="8" fill="#e9ecef"/>
+        <rect x="420" y="268" width="200" height="44" rx="8" fill="#e9ecef"/>
+        <rect x="660" y="20" width="220" height="44" rx="8" fill="#b2f2bb"/>
+        <rect x="660" y="82" width="220" height="44" rx="8" fill="#b2f2bb"/>
+        <rect x="660" y="144" width="220" height="44" rx="8" fill="#b2f2bb"/>
+        <rect x="660" y="206" width="220" height="44" rx="8" fill="#b2f2bb"/>
+        <rect x="660" y="268" width="220" height="44" rx="8" fill="#a5d8ff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="95" y="160" font-weight="700" font-size="15">Flaky or failed</text><text x="95" y="182">in CI</text>
+        <text x="285" y="160" font-weight="700" font-size="15">Read the trace</text><text x="285" y="182">first real error</text>
+        <text x="520" y="47">Unstable locator</text><text x="520" y="109">Race: acted too early</text><text x="520" y="171">Shared data collision</text><text x="520" y="233">Tenant slow, refreshed</text><text x="520" y="295">Real Workday defect</text>
+        <text x="770" y="47">move it up the ladder</text><text x="770" y="109">assert the next state</text><text x="770" y="171">unique data per test</text><text x="770" y="233">fewer workers, re-seed</text><text x="770" y="295">log it, keep test red</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a13)">
+        <path d="M172 165 L206 165"/>
+        <path d="M362 150 Q390 50 416 42"/><path d="M362 158 Q395 110 416 104"/><path d="M362 165 L416 166"/><path d="M362 172 Q395 222 416 228"/><path d="M362 180 Q390 280 416 290"/>
+        <path d="M622 42 L656 42"/><path d="M622 104 L656 104"/><path d="M622 166 L656 166"/><path d="M622 228 L656 228"/><path d="M622 290 L656 290"/>
+      </g>
+    </svg>
+    <figcaption>Each cause has its own fix. Only the bottom one is a product problem; the other four are test or environment problems that retries would hide. On a Workday Preview tenant, "slow or refreshed" is common in the first days after the release lands.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>Isolation: one browser context per test</h3><p>Every test gets a fresh browser context: a separate, incognito-like profile with its own cookies and storage, created in milliseconds. Tests can't leak a session, a half-filled form or a proxy into each other. That differs from a UiPath process, which usually reuses one browser for every step. The login is shared on purpose, by loading the saved session into each new context.</p></div>
+    <div class="card"><h3>Running in parallel safely</h3><ul><li>No test depends on another test or on their order.</li><li>Each test creates or picks its own records; two workers never edit the same worker or position.</li><li>Tune <code>workers</code> to the tenant, not the CI machine: Workday may throttle API calls and slow under load.</li><li>Turn on <code>fullyParallel: true</code> only once tests within a file are independent too.</li></ul></div>
+    <div class="card"><h3>Debugging a failure that only happens in CI</h3><ul><li>Open the trace from the CI artifacts first; it usually shows the answer.</li><li>Compare what differs: browser version, screen size, time zone, tenant, data and timing.</li><li>Reproduce with the same settings locally: <code>CI=1 npx playwright test --project=ui --workers=4</code>.</li><li>Check the setup login ran: a missing saved session looks like a locator failure.</li></ul></div>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>Assert outcomes, not clicks</h3><p>A step that clicks Submit and stops proves nothing. Check what the business cares about: the confirmation message, the new status in the worker's history, the value returned by the API afterwards.</p></div>
+    <div class="card"><h3>Fail fast on configuration</h3><p>Check that every required environment variable is set before any test starts (the <code>secret()</code> helper does this per value). A missing URL should fail in one second with a clear message, not as 300 timeouts.</p></div>
+    <div class="card"><h3>Cross-browser: only where it pays</h3><p>Projects make Firefox and WebKit one line each. For Workday, run the browsers your users actually use and Workday supports. Usually Chromium for everything, plus Edge or Safari for a small smoke set.</p></div>
+  </div>
+</div></section>
+
+<section id="structure" class="plane"><div class="wrap">
+  <h2>Project structure: one repo, three kinds of owner</h2>
+  <p>A UiPath project mixes everything in one Studio project. In a Playwright repo, each folder has a clear owner. The security team only touches the Excel file in <code>test-data/</code>. QA engineers own the code. Whoever runs your CI owns the pipelines and the reporter. That split is what makes self-service safe.</p>
+  <figure>
+    <svg viewBox="0 0 900 540" role="img" aria-label="Folder tree of the Playwright repo, colour-coded by owner: security team edits test-data, QA engineers write src and tests, platform owners manage pipelines and the reporter" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r8"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="17"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r8)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="30" y="56" width="590" height="22" rx="5" fill="#a5d8ff"/>
+        <rect x="30" y="80" width="590" height="46" rx="5" fill="#ffec99"/>
+        <rect x="30" y="128" width="590" height="286" rx="5" fill="#b2f2bb"/>
+        <rect x="30" y="416" width="590" height="22" rx="5" fill="#a5d8ff"/>
+        <rect x="650" y="14" width="230" height="52" rx="8" fill="#a5d8ff"/>
+        <rect x="650" y="78" width="230" height="52" rx="8" fill="#ffec99"/>
+        <rect x="650" y="240" width="230" height="52" rx="8" fill="#b2f2bb"/>
+        <rect x="650" y="430" width="230" height="52" rx="8" fill="#a5d8ff"/>
+      </g>
+      <g font-family="'JetBrains Mono', ui-monospace, monospace" font-size="13">
+        <text x="40" y="46" fill="currentColor" font-weight="700">workday-tests/</text>
+        <g fill="#1e1e1e">
+          <text x="40" y="72">├ .github/workflows/</text><text x="290" y="72">security.yml · regression.yml</text>
+          <text x="40" y="96">├ test-data/</text><text x="290" y="96">access-matrix.xlsx · workers.xlsx</text>
+          <text x="40" y="120">│ └ generated/</text><text x="290" y="120">*.json (made by script)</text>
+          <text x="40" y="144">├ scripts/</text><text x="290" y="144">excel-to-json.ts</text>
+          <text x="40" y="168">├ src/</text>
+          <text x="40" y="192">│ ├ pages/</text><text x="290" y="192">workday-shell.ts · hire-page.ts</text>
+          <text x="40" y="216">│ ├ flows/</text><text x="290" y="216">hire-employee.ts</text>
+          <text x="40" y="240">│ ├ api/</text><text x="290" y="240">workday-client.ts · raas.ts</text>
+          <text x="40" y="264">│ ├ fixtures/</text><text x="290" y="264">workday-api.ts</text>
+          <text x="40" y="288">│ └ utils/</text><text x="290" y="288">secrets.ts</text>
+          <text x="40" y="312">├ tests/</text><text x="290" y="312">auth.setup.ts</text>
+          <text x="40" y="336">│ ├ api/</text><text x="290" y="336">*.api.spec.ts</text>
+          <text x="40" y="360">│ ├ ui/hire/</text><text x="290" y="360">*.ui.spec.ts</text>
+          <text x="40" y="384">│ ├ security/</text><text x="290" y="384">access.ui.spec.ts</text>
+          <text x="40" y="408">│ └ regression/</text><text x="290" y="408">*.ui.spec.ts</text>
+          <text x="40" y="432">├ reporters/</text><text x="290" y="432">workday-reporter.ts</text>
+        </g>
+        <g fill="currentColor">
+          <text x="40" y="456">├ playwright.config.ts</text>
+          <text x="40" y="480">├ .env.example</text><text x="290" y="480">names only, never values</text>
+          <text x="40" y="504">└ package.json</text><text x="290" y="504">npm scripts: test:security …</text>
+        </g>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="765" y="36" font-weight="700">Platform owner</text><text x="765" y="56" font-size="13">who can run, where, when</text>
+        <text x="765" y="100" font-weight="700">Security team</text><text x="765" y="120" font-size="13">edits the Excel matrix only</text>
+        <text x="765" y="262" font-weight="700">QA engineers</text><text x="765" y="282" font-size="13">pages, flows, tests (you)</text>
+        <text x="765" y="452" font-weight="700">Platform owner</text><text x="765" y="472" font-size="13">results file + Teams message</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a8)">
+        <path d="M646 46 Q630 60 624 66"/><path d="M646 104 L624 104"/><path d="M646 266 L624 266"/><path d="M646 450 Q630 434 624 428"/>
+      </g>
+    </svg>
+    <figcaption>The colour bands are ownership. A change to the yellow band (the Excel matrix) goes through a pull request the security lead approves. A change to green goes through QA code review. The scripts in <code>scripts/</code> turn the Excel file into data the tests can read.</figcaption>
+  </figure>
+  <h3>Layers inside the code</h3>
+  <div class="cols">
+    <div class="card"><h3>tests/</h3><p>What to check, in business words. Short, independent, tagged. No selectors here: a test reads like the steps on a test case.</p></div>
+    <div class="card"><h3>src/flows/</h3><p>Business processes such as Hire Employee or Change Job, built from page objects and API calls. This is your "Invoke Workflow" layer.</p></div>
+    <div class="card"><h3>src/pages/ and src/api/</h3><p>How to talk to Workday: page objects (selectors in one place) and API clients. When a release renames a button, you fix it once here.</p></div>
+  </div>
+  <h3>Rules for page objects and fixtures</h3>
+  <div class="cols">
+    <div class="card"><h3>Page objects</h3><ul><li>Hold locators and actions for one page or component; business assertions stay in the tests.</li><li>Keep them small. A 2,000-line "WorkdayPage" is the code version of one giant .xaml file.</li><li>Multi-page journeys belong in <code>flows/</code>, not inside a page object.</li><li>Alternative pattern: Screenplay (actors performing tasks). It's worth knowing about, but POM is simpler and enough for most teams.</li></ul></div>
+    <div class="card"><h3>Fixtures</h3><ul><li>Use them for setup that many tests need: signed-in pages, API clients, page objects, seeded data.</li><li>Fixtures compose, and each cleans up after itself. This is the REFramework Init and End, per test.</li><li>Pick the scope on purpose: per test (the default, isolated) or per worker (shared and faster, such as an API token).</li><li>Don't create a fixture for every tiny helper; a plain function is easier to follow.</li></ul></div>
+  </div>
+  <div class="code"><pre><code>// src/fixtures/index.ts : page objects handed to tests ready-made
+import { test as base } from '@playwright/test';
+import { WorkdayShell } from '../pages/workday-shell';
+import { HirePage } from '../pages/hire-page';
+
+type Pages = { shell: WorkdayShell; hire: HirePage };
+
+export const test = base.extend&lt;Pages&gt;({
+  shell: async ({ page }, use) =&gt; { await use(new WorkdayShell(page)); },
+  hire:  async ({ page }, use) =&gt; { await use(new HirePage(page)); },
+});
+export { expect } from '@playwright/test';
+
+// tests/ui/hire/hire-employee.ui.spec.ts
+import { test, expect } from '../../../src/fixtures';
+
+test('HR Partner hires into own supervisory org @regression @hire', async ({ shell, hire, page }) =&gt; {
+  await shell.search('Hire Employee');
+  await hire.start({ org: 'Global HR', position: 'QA Analyst' });
+  await hire.submit();
+  await expect(page.getByText('Event submitted')).toBeVisible();   // assert the outcome in the test
+});</code></pre></div>
+
+  <h3>Conventions that keep 500 tests manageable</h3>
+  <ul>
+    <li>File names say the layer: <code>*.api.spec.ts</code>, <code>*.ui.spec.ts</code>. The config routes them to the right project.</li>
+    <li>Test titles say the behaviour and carry tags: <code>'HR Partner can hire into own org @regression @hire'</code>.</li>
+    <li>One behaviour per test, with setup through the API and one clear assertion at the end.</li>
+    <li>npm scripts are the "buttons": <code>npm run test:smoke</code>, <code>npm run test:security</code>. Nobody needs to remember CLI flags.</li>
+  </ul>
+  <div class="code"><pre><code>// package.json (scripts section)
+"scripts": {
+  "pretest:security": "tsx scripts/excel-to-json.ts",
+  "test:security": "playwright test tests/security",
+  "test:smoke": "playwright test --grep @smoke",
+  "test:regression": "playwright test --grep \"@regression|@api\"",
+  "report": "playwright show-report"
+}</code></pre></div>
+  <p class="note">npm runs <code>pretest:security</code> automatically before <code>test:security</code>, so the Excel file is always converted and checked first.</p>
+</div></section>
+
+<section id="selfservice"><div class="wrap">
+  <h2>Let the security team run it themselves, with one button</h2>
+  <p>The security team shouldn't install Node or open VS Code. Give them the same experience as an unattended UiPath process started from Orchestrator: update a spreadsheet, press Run, read the results in Teams and Excel. The pipeline does everything in between.</p>
+  <figure>
+    <svg viewBox="0 0 900 340" role="img" aria-label="Self-service flow: a security analyst updates the Excel matrix, the security lead approves it, the analyst presses Run, the pipeline validates and tests, and results return as an Excel file and a Teams message" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r9"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="21"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r9)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="60" width="140" height="80" rx="8" fill="#ffec99"/>
+        <rect x="190" y="60" width="140" height="80" rx="8" fill="#e9ecef"/>
+        <rect x="360" y="60" width="150" height="80" rx="8" fill="#ffe600"/>
+        <rect x="540" y="60" width="160" height="80" rx="8" fill="#b2f2bb"/>
+        <rect x="730" y="60" width="150" height="80" rx="8" fill="#a5d8ff"/>
+        <rect x="380" y="214" width="140" height="66" rx="8" fill="#e9ecef"/>
+        <rect x="700" y="214" width="180" height="76" rx="8" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="90" y="92" font-weight="700">Analyst</text><text x="90" y="114" font-size="13">updates the</text><text x="90" y="130" font-size="13">Excel matrix</text>
+        <text x="260" y="92" font-weight="700">Pull request</text><text x="260" y="114" font-size="13">security lead</text><text x="260" y="130" font-size="13">approves</text>
+        <text x="435" y="92" font-weight="700">Run button</text><text x="435" y="114" font-size="13">pick tenant</text><text x="435" y="130" font-size="13">+ persona</text>
+        <text x="620" y="92" font-weight="700">Pipeline</text><text x="620" y="114" font-size="13">check Excel,</text><text x="620" y="130" font-size="13">run tests</text>
+        <text x="805" y="92" font-weight="700">Results</text><text x="805" y="114" font-size="13">results.xlsx</text><text x="805" y="130" font-size="13">HTML report</text>
+        <text x="450" y="242" font-weight="700">or: schedule</text><text x="450" y="264" font-size="13">after each refresh</text>
+        <text x="790" y="242" font-weight="700">Teams message</text><text x="790" y="262" font-size="13">passed / failed</text><text x="790" y="278" font-size="13">+ link to results</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a9)">
+        <path d="M162 100 L186 100"/><path d="M332 100 L356 100"/><path d="M512 100 L536 100"/><path d="M702 100 L726 100"/>
+        <path d="M522 240 Q580 200 610 146"/><path d="M805 142 L795 210"/>
+        <path d="M790 292 C790 320, 90 330, 90 146"/>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="13">
+        <text x="174" y="50">upload</text><text x="344" y="50">merge</text><text x="524" y="50">start</text><text x="714" y="50">save</text>
+        <text x="440" y="326">reads the failures, fixes the configuration or escalates</text>
+      </g>
+    </svg>
+    <figcaption>The analyst's only actions are the yellow ones: edit the spreadsheet and press Run. Validation runs first, so a typo in the Excel file fails in seconds with a row number, not after 20 minutes of tests.</figcaption>
+  </figure>
+  <h3>Ways to give non-developers a Run button</h3>
+  <table class="stack">
+    <thead><tr><th>Option</th><th>What the user sees</th><th>Best for</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag p">Recommended</span> Pipeline with inputs</td><td>GitHub Actions "Run workflow" or Azure DevOps "Run pipeline": a form with drop-downs for tenant and persona</td><td>Security and HR teams, ad hoc runs after a configuration change</td></tr>
+      <tr><td>Schedule</td><td>Nothing: results arrive in Teams on a fixed day</td><td>A weekly run after the sandbox refresh, nightly smoke tests</td></tr>
+      <tr><td>Triggered from UiPath</td><td>An Orchestrator process or a Teams/Power Automate button that calls the CI API</td><td>Teams already used to starting things from Orchestrator</td></tr>
+      <tr><td>Local UI mode</td><td><code>npx playwright test --ui</code>: a desktop window listing tests</td><td>QA engineers only; needs Node installed</td></tr>
+    </tbody>
+  </table>
+  <h3>The pipeline behind the button (GitHub Actions)</h3>
+  <div class="code"><pre><code># .github/workflows/security.yml
+name: Workday security access tests
+on:
+  workflow_dispatch:                    # adds the "Run workflow" button and form
+    inputs:
+      tenant:
+        description: Which tenant
+        type: choice
+        options: [sandbox, preview]
+        default: sandbox
+      persona:
+        description: Only this persona (leave empty for all)
+        required: false
+  schedule:
+    - cron: '0 22 * * 0'                # Sundays 22:00 UTC, after the weekly sandbox refresh
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: ${{ inputs.tenant || 'sandbox' }}   # each tenant has its own secrets
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run access tests
+        env:
+          PERSONA: ${{ inputs.persona }}               # passed as data, never pasted into the command
+          SUITE: Security access (${{ inputs.tenant || 'sandbox' }})
+          WD_UI_URL: ${{ vars.WD_UI_URL }}
+          WD_TEST_USER: ${{ secrets.WD_TEST_USER }}
+          WD_TEST_PASS: ${{ secrets.WD_TEST_PASS }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+        run: npm run test:security -- ${PERSONA:+--grep "$PERSONA"}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-results
+          path: |
+            results/
+            playwright-report/
+          retention-days: 30</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Guard rails</h3><ul><li>Give the security team permission to run workflows, not to edit them.</li><li>Protect the <code>preview</code> environment with required reviewers, so a run there needs a QA lead's approval.</li><li>Put the persona input into an environment variable as above. Pasting <code>${{ inputs.persona }}</code> straight into the shell command lets anyone who can run the workflow inject commands.</li></ul></div>
+    <div class="card"><h3>Making Excel changes reviewable</h3><ul><li>Git can't show what changed inside an .xlsx file. Add a pull-request check that runs <code>excel-to-json</code> and posts the rows added, removed and changed, so the approver reviews real differences.</li><li>Uploading through the GitHub web page ("Add file", then "Upload files") is enough for non-developers. Branch protection turns each upload into a pull request.</li><li>Azure DevOps has the same pieces: runtime parameters, environments with approvals, and variable groups.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="credentials" class="plane"><div class="wrap">
+  <h2>Credentials: in a vault, injected at run time, never in files</h2>
+  <p>In UiPath you keep passwords in Orchestrator Credential assets. The Playwright equivalent is your company's secret vault, linked to the CI environment, which hands secrets to the test process as environment variables for the length of one run. Test code reads them by name and never sees where they're stored.</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="Credential flow: vault to CI environment secrets to runner environment variables to test code; a local .env file is the developer path; Excel, Git, logs and traces must never hold secrets" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r10"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="25"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r10)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="110" width="170" height="90" rx="8" fill="#d0bfff"/>
+        <rect x="240" y="110" width="180" height="90" rx="8" fill="#a5d8ff"/>
+        <rect x="470" y="110" width="160" height="90" rx="8" fill="#a5d8ff"/>
+        <rect x="680" y="110" width="200" height="90" rx="8" fill="#b2f2bb"/>
+        <rect x="470" y="14" width="160" height="62" rx="8" fill="#ffec99"/>
+        <rect x="120" y="250" width="160" height="52" rx="8" fill="#ffc9c9"/>
+        <rect x="310" y="250" width="160" height="52" rx="8" fill="#ffc9c9"/>
+        <rect x="500" y="250" width="160" height="52" rx="8" fill="#ffc9c9"/>
+        <rect x="690" y="250" width="190" height="52" rx="8" fill="#ffc9c9"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="105" y="142" font-weight="700">Secret vault</text><text x="105" y="164" font-size="13">Key Vault, CyberArk…</text><text x="105" y="182" font-size="13">rotation lives here</text>
+        <text x="330" y="142" font-weight="700">CI environment</text><text x="330" y="164" font-size="13">one per tenant</text><text x="330" y="182" font-size="13">Preview needs approval</text>
+        <text x="550" y="142" font-weight="700">Runner</text><text x="550" y="164" font-size="13">environment variables</text><text x="550" y="182" font-size="13">only during the run</text>
+        <text x="780" y="142" font-weight="700">Test code</text><text x="780" y="164" font-size="13">secret('WD_TEST_PASS')</text><text x="780" y="182" font-size="13">masked in CI logs</text>
+        <text x="550" y="40" font-weight="700">.env on your laptop</text><text x="550" y="60" font-size="13">in .gitignore</text>
+        <text x="200" y="282">Excel matrix</text><text x="390" y="282">Git repo</text><text x="580" y="282">logs &amp; traces</text><text x="785" y="282">screenshots, videos</text>
+      </g>
+      <g stroke="#c92a2a" stroke-width="2.5">
+        <line x1="130" y1="258" x2="270" y2="296"/><line x1="320" y1="258" x2="460" y2="296"/><line x1="510" y1="258" x2="650" y2="296"/><line x1="700" y1="258" x2="870" y2="296"/>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a10)">
+        <path d="M192 155 L236 155"/><path d="M422 155 L466 155"/><path d="M632 155 L676 155"/><path d="M632 45 Q760 45 780 106"/>
+      </g>
+      <g fill="currentColor" font-size="13" text-anchor="middle">
+        <text x="214" y="100">linked</text><text x="444" y="100">injected</text><text x="654" y="100">process.env</text><text x="740" y="34">local runs</text>
+        <text x="60" y="282" font-weight="700" font-size="15">Never:</text>
+      </g>
+    </svg>
+    <figcaption>The test code looks the same locally and in CI: it asks for a secret by name. Only where the value comes from changes. The Excel matrix holds usernames of test personas, never passwords.</figcaption>
+  </figure>
+  <h3>Why the proxy approach needs so few secrets</h3>
+  <p>Because the access tests start a proxy as each persona, you don't need a password per persona. One administrator test account with proxy rights (for the UI) and one Integration System User (for APIs and reports) cover the whole matrix. Fewer secrets means less rotation and a smaller audit scope.</p>
+  <div class="code"><pre><code>// src/utils/secrets.ts
+import 'dotenv/config';   // loads .env locally; does nothing in CI where variables are already set
+
+export function secret(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing ${name}. Add it to .env locally, or to the CI environment's secrets.`);
+  return value;           // never console.log() this
+}
+
+// .env.example (committed: names only, so people know what to set)
+WD_UI_URL=
+WD_SERVICES_HOST=
+WD_TENANT=
+WD_TEST_USER=
+WD_TEST_PASS=
+WD_ISU_USER=
+WD_ISU_PASS=
+TEAMS_WEBHOOK_URL=</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Rules</h3><ul><li>Separate test accounts and secrets per tenant; production credentials never go near the test pipeline.</li><li>Least privilege: the ISU gets only the domains your reports and APIs need.</li><li>Rotate in the vault; the pipeline picks up the new value on the next run.</li><li>Ask your vault team to link it to CI (Azure DevOps variable groups linked to Key Vault, or GitHub OIDC to your cloud) instead of copying values by hand.</li></ul></div>
+    <div class="card"><h3>Leaks specific to Playwright</h3><ul><li><b>Traces record what was typed</b>, passwords included. Turn tracing and screenshots off in the login setup project: <code>{ name: 'setup', use: { trace: 'off', screenshot: 'off' } }</code>.</li><li>The saved session file (<code>.auth/*.json</code>) holds live cookies. Keep it in <code>.gitignore</code> and out of uploaded artifacts.</li><li>Error messages can include request bodies. Don't put tokens in assertion messages.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="excel"><div class="wrap">
+  <h2>Reading Excel: convert and check it before the tests start</h2>
+  <p>In UiPath, Read Range drops a sheet straight into a DataTable. In Playwright, read the workbook in a small script that runs first (<code>pretest:security</code>), checks every row, and writes JSON for the tests. Bad data then fails in seconds with a row number the analyst understands. It also avoids a technical limit: Playwright collects tests before running anything, so it can't wait for an Excel file to load while it builds the test list.</p>
+  <h3>The sheet the security team maintains</h3>
+  <table class="stack">
+    <thead><tr><th>Persona</th><th>Test user</th><th>Task</th><th>Expected</th></tr></thead>
+    <tbody>
+      <tr><td>HR Partner</td><td>qa_hrp_01</td><td>Hire Employee</td><td>Allow</td></tr>
+      <tr><td>HR Partner</td><td>qa_hrp_01</td><td>Run Payroll</td><td>Deny</td></tr>
+      <tr><td>Manager</td><td>qa_mgr_03</td><td>Request Compensation Change</td><td>Allow</td></tr>
+      <tr><td>Employee</td><td>qa_emp_07</td><td>Hire Employee</td><td>Deny</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Sample rows. The sheet is named "Matrix", and row 1 holds exactly these four headings.</p>
+  <div class="code"><pre><code>// scripts/excel-to-json.ts   (npm i -D exceljs tsx)
+import ExcelJS from 'exceljs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const FILE = process.env.MATRIX_FILE ?? 'test-data/access-matrix.xlsx';
+const HEAD = ['Persona', 'Test user', 'Task', 'Expected'];
+
+async function main() {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(FILE);
+  const ws = wb.getWorksheet('Matrix');
+  if (!ws) throw new Error(`${FILE}: no sheet named "Matrix"`);
+
+  const found = HEAD.map((_, i) =&gt; ws.getRow(1).getCell(i + 1).text.trim());
+  if (found.join() !== HEAD.join()) throw new Error(`Row 1 must be: ${HEAD.join(' | ')}`);
+
+  const rows: { persona: string; user: string; task: string; expect: 'allow' | 'deny' }[] = [];
+  const errors: string[] = [];
+  const seen = new Set&lt;string&gt;();
+
+  ws.eachRow((r, n) =&gt; {
+    if (n === 1) return;
+    const [persona, user, task, expected] = HEAD.map((_, i) =&gt; r.getCell(i + 1).text.trim());
+    if (!persona &amp;&amp; !task) return;                                  // blank line
+    const exp = expected.toLowerCase();
+    if (exp !== 'allow' &amp;&amp; exp !== 'deny') errors.push(`Row ${n}: Expected must be Allow or Deny, not "${expected}"`);
+    if (!user) errors.push(`Row ${n}: Test user is empty`);
+    const key = `${persona}|${task}`.toLowerCase();
+    if (seen.has(key)) errors.push(`Row ${n}: "${persona} / ${task}" appears twice`);
+    seen.add(key);
+    rows.push({ persona, user, task, expect: exp as 'allow' | 'deny' });
+  });
+
+  if (errors.length) throw new Error(`${FILE} has ${errors.length} problem(s):\n${errors.join('\n')}`);
+  mkdirSync('test-data/generated', { recursive: true });
+  writeFileSync('test-data/generated/access-matrix.json', JSON.stringify(rows, null, 2));
+  console.log(`Matrix OK: ${rows.length} rows`);
+}
+
+main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Other data files</h3><ul><li><b>Excel</b> for anything business users own: access matrices, hire scenarios, expected report values.</li><li><b>CSV</b> for large exported lists (read with <code>csv-parse</code>, same convert-first pattern).</li><li><b>JSON or TypeScript</b> for data only QA edits: it is type-checked and easy to review.</li></ul></div>
+    <div class="card"><h3>Tips</h3><ul><li>Use <code>cell.text</code>, not <code>cell.value</code>: it gives what the user sees, even for formulas and dates.</li><li>Add <code>test-data/generated/</code> to <code>.gitignore</code>; it is rebuilt each run.</li><li>Data validation drop-downs in the workbook (Allow/Deny, persona list) prevent most errors before they reach the script.</li><li>Avoid the <code>xlsx</code> package from the npm registry: its last version there has known vulnerabilities. Use <code>exceljs</code>.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="reporting" class="plane"><div class="wrap">
+  <h2>Reports and notifications: give each audience its own view</h2>
+  <p>UiPath gives you Orchestrator logs and Test Manager. Playwright gives you reporters: plugins that receive every result. Use the built-in ones for engineers, and write one small custom reporter that produces what the security team and release managers actually read: an Excel file and a Teams message.</p>
+  <table class="stack">
+    <thead><tr><th>Audience</th><th>What they get</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Security analyst</td><td>Teams message with pass/fail counts and the failing rows; <code>results.xlsx</code> to filter</td><td>Custom reporter below</td></tr>
+      <tr><td>QA engineer</td><td>HTML report with trace, screenshots and video of each failure</td><td>Built-in <code>html</code> reporter</td></tr>
+      <tr><td>Release manager</td><td>Pass rate per run and trend across the release window</td><td><code>junit</code> reporter into Azure DevOps Test Plans or a GitHub job summary; Allure for history</td></tr>
+      <tr><td>Auditors</td><td>Evidence: which matrix version was tested, when, with what result</td><td>Keep <code>results.xlsx</code> with the commit ID of the matrix; set artifact retention to your audit policy</td></tr>
+      <tr><td>Anyone by email</td><td>A summary email</td><td>CI notifications, or a Power Automate flow on the same Teams webhook</td></tr>
+    </tbody>
+  </table>
+  <h3>Custom reporter: Excel results and a Teams card</h3>
+  <div class="code"><pre><code>// reporters/workday-reporter.ts
+import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+import ExcelJS from 'exceljs';
+import { mkdirSync } from 'node:fs';
+
+export default class WorkdayReporter implements Reporter {
+  private last = new Map&lt;string, { test: TestCase; result: TestResult }&gt;();
+
+  onTestEnd(test: TestCase, result: TestResult) {
+    this.last.set(test.id, { test, result });                // a retry replaces the first attempt
+  }
+
+  async onEnd() {
+    const rows = [...this.last.values()].map(({ test, result }) =&gt; ({
+      test: test.title,
+      outcome: test.outcome(),                                // expected | unexpected | flaky | skipped
+      seconds: Math.round(result.duration / 1000),
+      error: result.error?.message?.split('\n')[0] ?? '',
+    }));
+
+    mkdirSync('results', { recursive: true });
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Results');
+    ws.columns = [
+      { header: 'Test', key: 'test', width: 70 }, { header: 'Outcome', key: 'outcome', width: 12 },
+      { header: 'Seconds', key: 'seconds', width: 10 }, { header: 'Error', key: 'error', width: 90 },
+    ];
+    ws.addRows(rows);
+    ws.getRow(1).font = { bold: true };
+    ws.autoFilter = 'A1:D1';
+    await wb.xlsx.writeFile('results/results.xlsx');
+
+    const hook = process.env.TEAMS_WEBHOOK_URL;
+    if (!hook) return;
+    const failed = rows.filter(r =&gt; r.outcome === 'unexpected');
+    const count = (o: string) =&gt; rows.filter(r =&gt; r.outcome === o).length;
+    const e = process.env;
+    const runUrl = e.GITHUB_RUN_ID ? `${e.GITHUB_SERVER_URL}/${e.GITHUB_REPOSITORY}/actions/runs/${e.GITHUB_RUN_ID}` : undefined;
+
+    await fetch(hook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'message',
+        attachments: [{
+          contentType: 'application/vnd.microsoft.card.adaptive',
+          content: {
+            type: 'AdaptiveCard', version: '1.4',
+            body: [
+              { type: 'TextBlock', size: 'Large', weight: 'Bolder', wrap: true,
+                text: `${e.SUITE ?? 'Workday tests'}: ${failed.length ? `${failed.length} failed` : 'all passed'}` },
+              { type: 'FactSet', facts: [
+                { title: 'Passed', value: String(count('expected')) },
+                { title: 'Failed', value: String(failed.length) },
+                { title: 'Flaky', value: String(count('flaky')) },
+              ] },
+              ...failed.slice(0, 10).map(f =&gt; ({ type: 'TextBlock', wrap: true, text: `• ${f.test}` })),
+            ],
+            actions: runUrl ? [{ type: 'Action.OpenUrl', title: 'Open results', url: runUrl }] : [],
+          },
+        }],
+      }),
+    });
+  }
+}
+
+// playwright.config.ts → reporter:
+// [['html', { open: 'never' }], ['junit', { outputFile: 'results/junit.xml' }], ['./reporters/workday-reporter.ts']]</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Setting up the Teams webhook</h3><p>Microsoft is retiring the old Office 365 connectors in Teams. Create the webhook with the Teams <b>Workflows</b> app ("Post to a channel when a webhook request is received"), store its URL as the <code>TEAMS_WEBHOOK_URL</code> secret, and the card above posts to that channel. Slack works the same way with an incoming webhook and a simpler payload.</p></div>
+    <div class="card"><h3>Keep notifications useful</h3><ul><li>One message per run, not per test.</li><li>Lead with the failures, which are what people act on; link to everything else.</li><li>Report flaky tests separately so they get fixed instead of ignored.</li><li>Post scheduled runs to a channel; send ad hoc runs only to the person who pressed Run, if your setup allows it.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="typescript"><div class="wrap">
+  <h2>TypeScript, translated from what you already write</h2>
+  <p>You know variables, arguments, control flow, exceptions and data tables from VB.NET or C# in UiPath. TypeScript is mostly new syntax for the same ideas. The one truly new concept is <b>async/await</b>: every browser and API action returns a promise. Forget an <code>await</code>, and the next line runs before the click finishes. That is the most common cause of flaky tests for newcomers.</p>
+  <table class="stack">
+    <thead><tr><th>In UiPath</th><th>In TypeScript</th></tr></thead>
+    <tbody>
+      <tr><td>Variable, String / Int32</td><td><code>const name: string = 'Ana'; let count = 0;</code></td></tr>
+      <tr><td>In / Out arguments</td><td>function parameters and the return value</td></tr>
+      <tr><td>Invoke Workflow File</td><td><code>import { hire } from './flows/hire';</code> then <code>await hire(page, data)</code></td></tr>
+      <tr><td>Assign</td><td><code>total = total + 1;</code></td></tr>
+      <tr><td>If / Switch</td><td><code>if (…) {…} else {…}</code> / <code>switch</code></td></tr>
+      <tr><td>For Each / For Each Row</td><td><code>for (const row of rows) {…}</code></td></tr>
+      <tr><td>DataTable</td><td>an array of typed objects: <code>Worker[]</code></td></tr>
+      <tr><td>LINQ <code>.Where().Select()</code></td><td><code>rows.filter(r =&gt; r.active).map(r =&gt; r.id)</code></td></tr>
+      <tr><td>String.Format</td><td>template literal: <code>`Hello ${name}`</code></td></tr>
+      <tr><td>Try Catch / Throw</td><td><code>try {…} catch (e) {…}</code> / <code>throw new Error('…')</code></td></tr>
+      <tr><td>Retry Scope</td><td><code>expect(…).toPass()</code> or test <code>retries</code></td></tr>
+      <tr><td>Get Asset / Credential</td><td><code>process.env.WD_TEST_USER</code> from CI secrets</td></tr>
+    </tbody>
+  </table>
+  <h3>Mindset shifts</h3>
+  <div class="cols">
+    <div class="card"><h3>Code review is the quality gate</h3><p>Every test change is a pull request a colleague reads. It feels slower at first, but it's why code suites stay maintainable as they grow.</p></div>
+    <div class="card"><h3>Tests are independent</h3><p>A bot often runs one long chain of steps. A test suite runs in any order, in parallel. Each test sets up its own data and state.</p></div>
+    <div class="card"><h3>Fail fast and loudly</h3><p>Don't catch-and-continue as an RPA process would. A test should stop at the first real problem and leave a trace that explains it.</p></div>
+  </div>
+</div></section>
+
+<section id="migrate" class="plane"><div class="wrap">
+  <h2>Migration: sort the 100 bots before you rewrite any</h2>
+  <p>Your existing automations are working assets. Triage each one with three questions, migrate the ones with the highest payoff first, and let UiPath keep the work it's best at.</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="Triage of existing UiPath automations into three groups: migrate to Playwright, keep in UiPath, or retire" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r6"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r6)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="125" width="160" height="80" rx="8" fill="#ffd8a8"/>
+        <polygon points="350,60 500,165 350,270 200,165" fill="#e9ecef"/>
+        <rect x="580" y="20" width="300" height="80" rx="8" fill="#b2f2bb"/>
+        <rect x="580" y="125" width="300" height="80" rx="8" fill="#ffd8a8"/>
+        <rect x="580" y="230" width="300" height="80" rx="8" fill="#e9ecef"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="100" y="158" font-weight="700">100+ UiPath</text><text x="100" y="180">automations</text>
+        <text x="350" y="140">Browser-only?</text><text x="350" y="164">Run every release?</text><text x="350" y="188">Still needed?</text>
+        <text x="730" y="50" font-weight="700">Migrate to Playwright</text><text x="730" y="74" font-size="14">Workday-only UI, reports, access</text>
+        <text x="730" y="155" font-weight="700">Keep in UiPath</text><text x="730" y="179" font-size="14">cross-app, desktop, Excel, SAP, attended</text>
+        <text x="730" y="260" font-weight="700">Retire</text><text x="730" y="284" font-size="14">obsolete, or covered by an API test</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a6)">
+        <path d="M182 165 L196 165"/>
+        <path d="M470 140 Q530 60 576 60"/><path d="M502 165 L576 165"/><path d="M470 190 Q530 270 576 270"/>
+      </g>
+      <g fill="currentColor" font-size="13"><text x="500" y="68">yes, yes</text><text x="508" y="156">no</text><text x="500" y="252">no</text></g>
+    </svg>
+    <figcaption>Start with the automations that are browser-only and run every release: those give the largest time saving per rewrite. Anything that crosses into desktop applications, Excel or email stays in UiPath, and the two can be chained through a CI job or an Orchestrator API call.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><b>Inventory.</b> List every automation with its Workday areas, systems touched, run frequency, average runtime and failure rate last release.</li>
+    <li><b>Pilot.</b> Pick one module, such as Hire, and build it in Playwright: config, auth, one page object, five UI tests, five API tests. Run both suites side by side for one release.</li>
+    <li><b>Measure.</b> Compare runtime, flaky failures, maintenance hours after the release and cost. Use the numbers to argue for or against going further.</li>
+    <li><b>Scale.</b> Move modules in priority order. Add the security matrix early: it usually brings the most new coverage.</li>
+    <li><b>Connect.</b> Publish one combined results view (JUnit XML from Playwright, Test Manager from UiPath) for release sign-off.</li>
+  </ol>
+</div></section>
+
+<section id="roadmap"><div class="wrap">
+  <h2>A 12-week roadmap for an experienced UiPath developer</h2>
+  <p>With ten years of automation logic behind you, the hard part is tooling and syntax, not thinking. Two weeks per stage, an hour or two a day, built around a real Workday sandbox project.</p>
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="Learning roadmap in six two-week stages from TypeScript basics to CI pipelines" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r7"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="13"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#r7)">
+        <polyline points="70,190 220,110 370,190 520,110 670,190 820,110" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 7"/>
+        <g stroke="#1e1e1e" stroke-width="2">
+          <circle cx="70" cy="190" r="26" fill="#a5d8ff"/><circle cx="220" cy="110" r="26" fill="#a5d8ff"/>
+          <circle cx="370" cy="190" r="26" fill="#b2f2bb"/><circle cx="520" cy="110" r="26" fill="#b2f2bb"/>
+          <circle cx="670" cy="190" r="26" fill="#ffc9c9"/><circle cx="820" cy="110" r="26" fill="#ffec99"/>
+        </g>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle" font-weight="700" font-size="14">
+        <text x="70" y="195">1–2</text><text x="220" y="115">3–4</text><text x="370" y="195">5–6</text><text x="520" y="115">7–8</text><text x="670" y="195">9–10</text><text x="820" y="115">11–12</text>
+      </g>
+      <g fill="currentColor" text-anchor="middle">
+        <text x="70" y="244" font-weight="700">TypeScript</text><text x="70" y="264" font-size="13">types, async/await</text>
+        <text x="220" y="54" font-weight="700">Toolchain</text><text x="220" y="74" font-size="13">Git, npm, VS Code</text>
+        <text x="370" y="244" font-weight="700">Playwright core</text><text x="370" y="264" font-size="13">locators, expect, codegen</text>
+        <text x="520" y="54" font-weight="700">Structure</text><text x="520" y="74" font-size="13">page objects, fixtures</text>
+        <text x="670" y="244" font-weight="700">API + security</text><text x="670" y="264" font-size="13">request, RaaS, matrix</text>
+        <text x="820" y="54" font-weight="700">CI at scale</text><text x="820" y="74" font-size="13">pipelines, shards, reports</text>
+      </g>
+    </svg>
+    <figcaption>Weeks 1–4 are tooling and syntax; your automation judgement carries over. By week 8 you should have a Hire-module pilot running in a sandbox. By week 12 it should run unattended in CI.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>Weeks 1–4: foundations</h3><ul><li>TypeScript handbook: basic types, interfaces, functions, modules, async/await</li><li>Git: branch, commit, pull request, merge conflict</li><li>Node and npm: <code>npm init playwright@latest</code>, scripts, <code>.env</code></li><li>Exercise: rewrite three of your VB.NET expressions as TypeScript functions</li></ul></div>
+    <div class="card"><h3>Weeks 5–8: Playwright</h3><ul><li>Locators, auto-waiting, web-first assertions</li><li>codegen, UI mode, trace viewer</li><li>Page Object Model and custom fixtures (your REFramework instincts apply here)</li><li>Exercise: a Hire Employee journey on a sandbox, with five tests</li></ul></div>
+    <div class="card"><h3>Weeks 9–12: Workday at scale</h3><ul><li><code>request</code> fixture: REST with OAuth, SOAP envelopes, RaaS JSON</li><li>Data-driven security matrix</li><li>CI (GitHub Actions or Azure DevOps), sharding, HTML and JUnit reports</li><li>Exercise: a nightly pipeline that runs <code>@smoke</code> and publishes a report</li></ul></div>
+  </div>
+  <p>Worth adding once you're comfortable: ESLint with <code>eslint-plugin-playwright</code> (it catches missing <code>await</code>), Zod for API response schemas, Allure for richer reports, and the ISTQB Test Automation Engineer syllabus to frame what you've learned.</p>
+</div></section>
+
+<section id="interview" class="plane"><div class="wrap">
+  <h2>Explaining your framework in a senior SDET interview</h2>
+  <p>"Walk me through your Playwright framework" is the question senior SDET interviews hinge on. The interviewer wants design reasons and trade-offs, not a list of tools. Give a two-to-three-minute overview in a fixed order, then let them choose where to dig in. Your UiPath years are an asset here: you've already made most of these design decisions once, in a different medium.</p>
+  <figure>
+    <svg viewBox="0 0 900 230" role="img" aria-label="Seven-part structure for answering 'explain your framework' in two to three minutes" font-family="Kalam, 'Comic Sans MS', cursive" font-size="14">
+      <defs>
+        <filter id="r14"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#r14)">
+        <path d="M70 36 Q70 20 90 20 L810 20 Q830 20 830 36" fill="none" stroke="currentColor" stroke-width="2"/>
+        <line x1="70" y1="100" x2="830" y2="100" stroke="currentColor" stroke-width="2.5" stroke-dasharray="9 7"/>
+        <g stroke="#1e1e1e" stroke-width="2">
+          <circle cx="70" cy="100" r="24" fill="#a5d8ff"/><circle cx="197" cy="100" r="24" fill="#a5d8ff"/><circle cx="323" cy="100" r="24" fill="#b2f2bb"/><circle cx="450" cy="100" r="24" fill="#b2f2bb"/><circle cx="577" cy="100" r="24" fill="#ffec99"/><circle cx="703" cy="100" r="24" fill="#ffec99"/><circle cx="830" cy="100" r="24" fill="#ffc9c9"/>
+        </g>
+      </g>
+      <text x="450" y="14" fill="currentColor" text-anchor="middle" font-size="15">2–3 minutes, then stop and offer to go deeper</text>
+      <g fill="#1e1e1e" text-anchor="middle" font-weight="700" font-size="15">
+        <text x="70" y="105">1</text><text x="197" y="105">2</text><text x="323" y="105">3</text><text x="450" y="105">4</text><text x="577" y="105">5</text><text x="703" y="105">6</text><text x="830" y="105">7</text>
+      </g>
+      <g fill="currentColor" text-anchor="middle">
+        <text x="70" y="150" font-weight="700">Architecture</text><text x="70" y="170" font-size="13">and why</text>
+        <text x="197" y="150" font-weight="700">Tests</text><text x="197" y="170" font-size="13">grouped, tagged</text>
+        <text x="323" y="150" font-weight="700">Page objects</text><text x="323" y="170" font-size="13">selectors once</text>
+        <text x="450" y="150" font-weight="700">Fixtures, data</text><text x="450" y="170" font-size="13">auth, API, Excel</text>
+        <text x="577" y="150" font-weight="700">Config, runs</text><text x="577" y="170" font-size="13">projects, workers</text>
+        <text x="703" y="150" font-weight="700">Reports, CI</text><text x="703" y="170" font-size="13">per audience</text>
+        <text x="830" y="150" font-weight="700">Reliability</text><text x="830" y="170" font-size="13">+ one real story</text>
+      </g>
+    </svg>
+    <figcaption>The same seven parts in the same order every time. Step 7 is what makes an answer memorable: one specific flaky test you fixed, or one failure you diagnosed, told factually.</figcaption>
+  </figure>
+
+  <h3>A spoken outline built on this note's framework</h3>
+  <ol class="steps">
+    <li><b>Architecture.</b> "I built a Playwright and TypeScript framework for Workday release testing. It has layers: tests describe behaviour, flows model business processes, and page objects and API clients talk to Workday. Fixtures connect them."</li>
+    <li><b>Tests.</b> "Tests are grouped by Workday area and by layer, API or UI, and tagged smoke, regression, security or api, so the pipeline runs the right slice for each Workday release event."</li>
+    <li><b>Page objects.</b> "Selectors live only in page objects and use Workday's automation IDs, so a renamed button in a release is a one-line fix. Assertions stay in the tests."</li>
+    <li><b>Fixtures and data.</b> "We log in once and reuse the session. An API fixture handles OAuth. The security team's Excel access matrix is validated before the run and becomes one test per row."</li>
+    <li><b>Configuration and execution.</b> "Projects separate setup, API and UI runs. Workers are tuned to what the tenant tolerates, and CI has one retry so flaky tests show up."</li>
+    <li><b>Reports and CI.</b> "Engineers get the HTML report and traces, the security team gets an Excel file and a Teams message, and release managers get JUnit results. Non-developers start runs with a button in the pipeline."</li>
+    <li><b>Reliability and a story.</b> "No fixed waits, isolated data, assertions on business outcomes. For example…" and then one true story from your own work.</li>
+  </ol>
+  <p class="note">Only describe what you have actually built and run. Use this outline to plan your pilot, then tell the interviewer what really happened, including what you'd do differently. Leave out internal URLs, tenant names and real data.</p>
+
+  <h3>Follow-up questions to prepare</h3>
+  <div class="cols">
+    <div class="card"><h3>Why page objects?</h3><p>Page-specific details live in one place, so tests read as business steps and a UI change is fixed once. Keep each one small and focused.</p></div>
+    <div class="card"><h3>What are fixtures?</h3><p>Setup and teardown that Playwright hands to each test by name: built-in ones like <code>page</code> and <code>request</code>, plus your own. They compose and have a scope.</p></div>
+    <div class="card"><h3>How do you handle flaky tests?</h3><p>Read the trace, name the cause (locator, timing, data, environment or a real defect) and fix that cause. Retries only make flakiness visible.</p></div>
+    <div class="card"><h3>How do you handle authentication?</h3><p>Log in once in a setup project, save the session state and reuse it. Treat that file as a secret. With SSO and MFA, use a dedicated non-production test login.</p></div>
+    <div class="card"><h3>How do you run in parallel safely?</h3><p>Independent tests, a fresh browser context each, unique data, and a worker count tuned to the environment, not just the CI machine.</p></div>
+    <div class="card"><h3>How do you manage environments?</h3><p>Base URLs and non-secret settings come from configuration per tenant. Secrets come from the vault through CI and never from the repo.</p></div>
+    <div class="card"><h3>A failure only happens in CI?</h3><p>Trace first, then compare versions, screen size, timing, data and tenant. Reproduce locally with the same settings.</p></div>
+    <div class="card"><h3>Why Playwright over Selenium?</h3><p>Built-in auto-waiting, browser contexts, tracing and a full test runner. Still a project decision: compare browsers, languages, existing tools and team skills.</p></div>
+    <div class="card"><h3>Why move from UiPath?</h3><p>Your own angle: code review, free parallel runs, API-level testing and CI integration for browser tests, while UiPath keeps the cross-application work. Show the trade-off, not loyalty to a tool.</p></div>
+  </div>
+
+  <div class="cols">
+    <div class="card"><h3>Mistakes to avoid</h3><ul><li>Listing folders without saying why each exists.</li><li>Claiming cross-browser runs, parallelism or CI you haven't set up.</li><li>Saying retries fix flaky tests.</li><li>Describing POM as a folder rather than a separation of responsibilities.</li><li>Naming every tool in your stack in the first minute.</li></ul></div>
+    <div class="card"><h3>60-second check before the interview</h3><ul><li>I can describe the architecture in one sentence.</li><li>I can say what tests, pages, flows, fixtures, data and config each do.</li><li>I can walk through one test and its assertions.</li><li>I can explain browser contexts and isolation.</li><li>I can explain how we debug a failure from the trace.</li><li>I have one real improvement I made, with a number if I have one.</li></ul></div>
+  </div>
+  <p class="note">Interview structure adapted from the "Explain Your Playwright Framework" senior SDET guide (Naagi Automation Labs), rewritten for a Workday framework and a UiPath background.</p>
+</div></section>
+
+<section id="pitfalls"><div class="wrap">
+  <h2>Pitfalls specific to Workday</h2>
+  <table class="stack">
+    <thead><tr><th>Pitfall</th><th>What happens</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>SSO and MFA</td><td>Tests stall at the identity provider</td><td>A test account with native Workday login in non-production tenants, plus a saved <code>storageState</code></td></tr>
+      <tr><td>Waiting for "network idle"</td><td>Workday keeps background requests open, so tests hang or wait too long</td><td>Wait for a specific element or response to appear</td></tr>
+      <tr><td>Tenant refresh</td><td>Seed data and test accounts disappear overnight</td><td>A setup script that re-seeds by API or EIB after each refresh</td></tr>
+      <tr><td>Personal data in artifacts</td><td>Traces, videos and screenshots contain copied production data</td><td>Mask fields, keep artifacts short-lived and private, never commit them</td></tr>
+      <tr><td>Too many parallel workers</td><td>API throttling and sessions contending for the same records</td><td>Start with 2–4 workers, give each worker its own data</td></tr>
+      <tr><td>Hard-coded text</td><td>Labels change wording in a release</td><td>Prefer <code>data-automation-id</code>; keep labels in one page object</td></tr>
+      <tr><td>Treating Playwright as RPA</td><td>Huge end-to-end scripts that are impossible to debug</td><td>Short, independent tests, with API setup and one clear assertion each</td></tr>
+    </tbody>
+  </table>
+  <p>Commercial Workday-specific testing tools exist as well, such as Kainos Smart and Workday's own testing offerings. They're worth comparing if your organisation wants a vendor-supported product rather than a code framework you maintain yourself.</p>
+</div></section>
+
+<section id="sources" class="plane"><div class="wrap">
+  <h2>Sources and where to verify</h2>
+  <ul>
+    <li><a href="https://playwright.dev/docs/intro">Playwright documentation</a>: <a href="https://playwright.dev/docs/locators">locators</a>, <a href="https://playwright.dev/docs/api-testing">API testing</a>, <a href="https://playwright.dev/docs/auth">authentication</a>, <a href="https://playwright.dev/docs/test-sharding">sharding</a>, <a href="https://playwright.dev/docs/trace-viewer">trace viewer</a>, <a href="https://playwright.dev/docs/test-agents">test agents</a>, <a href="https://playwright.dev/docs/test-fixtures">fixtures</a>, <a href="https://playwright.dev/docs/pom">page object models</a>, <a href="https://playwright.dev/docs/test-configuration">configuration</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/browser-contexts">browser contexts</a></li>
+    <li>"Explain Your Playwright Framework", a senior SDET interview preparation guide (Naagi Automation Labs, PDF)</li>
+    <li><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript handbook</a></li>
+    <li><a href="https://playwright.dev/docs/test-reporters">Playwright reporters</a> and the <a href="https://playwright.dev/docs/api/class-reporter">Reporter API</a>; <a href="https://github.com/exceljs/exceljs">ExcelJS</a></li>
+    <li><a href="https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#workflow_dispatch">GitHub Actions workflow_dispatch</a>, <a href="https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions">Actions security hardening</a>, <a href="https://learn.microsoft.com/azure/key-vault/general/overview">Azure Key Vault</a></li>
+    <li><a href="https://learn.microsoft.com/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook">Teams incoming webhooks and Workflows</a></li>
+    <li><a href="https://docs.uipath.com/">UiPath documentation</a>: Test Suite, Test Manager, Workday activities, Integration Service</li>
+    <li>Workday Community (sign-in required): release calendars, Preview tenant dates, the API reference, RaaS and security administration guides</li>
+  </ul>
+  <p class="note">Written December 2026. Workday release timing, automation IDs and endpoint versions vary by tenant and change between releases. Treat the code as a starting template and check it against your own tenant.</p>
+</div></section>
+</main>
+
+<footer class="wrap">Research note: UiPath vs Playwright + TypeScript for Workday release testing.</footer>
+
+<script>
+{
+  const scores = [
+    ['Workday UI automation (browser)', 4, 5],
+    ['API, SOAP & RaaS testing', 3, 5],
+    ['Security access matrix at scale', 2.5, 4.5],
+    ['Run speed & parallel execution', 2, 5],
+    ['Version control & CI/CD', 2.5, 5],
+    ['Debugging failed runs', 3.5, 5],
+    ['Cross-app: desktop, Excel, SAP, email', 5, 1],
+    ['Business-user friendliness', 5, 2],
+    ['Built-in scheduling, governance, audit', 5, 3],
+    ['Licence cost (longer = cheaper)', 2, 5],
+    ['Demand in QA / SDET job market', 3, 5],
+  ];
+  document.getElementById('bars').innerHTML = scores.map(([n, u, p]) =>
+    `<div class="bar"><span class="n">${n}</span><span class="t" aria-label="UiPath ${u} of 5, Playwright ${p} of 5"><i class="u" style="width:${u * 20}%"></i><i class="p" style="width:${p * 20}%"></i></span></div>`).join('');
+
+  const cmp = [
+    ['Language', 'Low-code designer; VB.NET or C# expressions', 'TypeScript (also JS, Python, Java, .NET)'],
+    ['Licensing', 'Commercial: Studio, robot and Test Manager licences', 'Free, open source (Apache 2.0), maintained by Microsoft'],
+    ['Selectors', 'UI Explorer, Object Repository, fuzzy and AI matching', 'Locators by role, label, text or test ID; codegen recorder'],
+    ['Waiting', 'Timeouts, Delay, Element Exists, Wait for Ready', 'Auto-wait before every action; assertions retry'],
+    ['API testing', 'HTTP Request activity, Workday activities, Integration Service', 'Built-in request fixture with the same runner, assertions and reports'],
+    ['Data-driven', 'Excel, DataTables, Test Data Queues', 'JSON, CSV or generated data in for…of loops'],
+    ['Parallel runs', 'One robot per job; more speed means more licences', 'Workers and shards; limited only by CI capacity'],
+    ['Browsers', 'Chrome, Edge, Firefox via extensions', 'Chromium, Firefox, WebKit; headless by default'],
+    ['Beyond the browser', 'Desktop, Citrix, SAP GUI, Excel, email, PDFs', 'Browser and HTTP only (Electron apps too)'],
+    ['Version control', 'Git integration, but .xaml diffs are hard to review', 'Plain text, made for pull-request review'],
+    ['Reporting', 'Orchestrator, Test Manager, Insights', 'HTML, JUnit, JSON reporters; Allure and others'],
+    ['Debugging', 'Studio debugger, breakpoints, screenshots', 'Trace viewer, UI mode, VS Code debugger, video'],
+    ['AI assistance', 'Autopilot, healing agent, generative test design', 'Playwright agents (planner, generator, healer), MCP server, Copilot or Claude in the IDE'],
+    ['Hosting', 'Orchestrator (cloud or on-premises) plus robot machines', 'Any CI runner or container; the official Docker image'],
+  ];
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  document.getElementById('cmp').innerHTML = cmp.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+
+  document.querySelectorAll('.code').forEach(box => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(box.querySelector('code').textContent); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => b.textContent = 'Copy', 1800);
+    });
+    box.prepend(b);
+  });
+}
+</script>
+</body>
+</html>
