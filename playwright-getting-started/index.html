@@ -117,7 +117,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#next">30-day plan</a>
+  <a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#next">30-day plan</a>
 </div></nav>
 
 <main>
@@ -425,7 +425,27 @@ git push -u origin main</code></pre></div></li>
   </table>
 </div></section>
 
-<section id="next" class="plane"><div class="wrap">
+<section id="examples" class="plane"><div class="wrap">
+  <h2>Learn from real Workday automation projects</h2>
+  <p>Once the demo tests feel easy, reading other people's code is the fastest way to see how Workday screens are automated in practice. These public repos use different tools, but they all target Workday's <code>data-automation-id</code> attributes. Compare their selectors with what you'd write in Playwright.</p>
+  <table class="stack">
+    <thead><tr><th>Repo</th><th>Stack</th><th>What to look at</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/vikramparolkar-uipath/Testing_Workday">vikramparolkar-uipath/Testing_Workday</a></td><td>UiPath Studio, Test Cloud</td><td>Hire, Termination, Change Compensation and Change Job tests. The <code>.objects/</code> folder shows UiPath selectors built on <code>data-automation-id</code>: familiar ground for you.</td></tr>
+      <tr><td><a href="https://github.com/tangiralavenkata/WorkDayTesting">tangiralavenkata/WorkDayTesting</a></td><td>Java, Selenium</td><td><code>utilityWD.java</code>: every locator in one file, a quick list of real Workday IDs (<code>goButton</code>, <code>globalSearchInput</code>, <code>relatedActionsButton</code>)</td></tr>
+      <tr><td><a href="https://github.com/Sagdik/Workday_Automation">Sagdik/Workday_Automation</a></td><td>Playwright, TypeScript, Cucumber</td><td>The closest to what you'll build: page objects, hooks and config in TypeScript. Many selectors list guessed alternatives, so learn from the structure, not the IDs.</td></tr>
+      <tr><td><a href="https://github.com/Browser-Automation-Hub/workday-hcm-browser-automation">Browser-Automation-Hub/workday-hcm-browser-automation</a></td><td>Puppeteer (MIT licence)</td><td>Small helpers for global search, prompts and date fields; Puppeteer code reads almost like Playwright</td></tr>
+      <tr><td><a href="https://github.com/Ananthakrishnan-Jayadev/workday-selenium-automation">Ananthakrishnan-Jayadev/workday-selenium-automation</a></td><td>Python, Selenium, behave</td><td>A <code>locators/</code> folder for Workday's public careers sites: prompts, multi-select fields and form steps</td></tr>
+    </tbody>
+  </table>
+  <div class="cols">
+    <div class="card"><h3>An exercise</h3><p>Pick five locators from these repos and rewrite each as a Playwright locator: <code>getByTestId()</code> for automation IDs, <code>getByRole()</code> where there's a clear button or link name. Then list which ones would survive a release, using the stability ladder in the <a href="../workday-uipath-vs-playwright/#selectors">Workday playbook</a>.</p></div>
+    <div class="card"><h3>Before you reuse anything</h3><p>Only the Browser-Automation-Hub repo has a licence (MIT). Without a licence, code is all rights reserved: read the others to learn, but write your own. IDs can change between Workday releases, so always confirm them in your own sandbox tenant.</p></div>
+  </div>
+  <p class="note">Repos checked December 2026.</p>
+</div></section>
+
+<section id="next"><div class="wrap">
   <h2>Your first 30 days</h2>
   <ol class="steps">
     <li><b>Week 1: setup and basics.</b> Everything on this page: install, run the examples, write the TodoMVC and API tests, push to GitHub and see CI go green.</li>
@@ -435,7 +455,7 @@ git push -u origin main</code></pre></div></li>
   </ol>
 </div></section>
 
-<section id="sources"><div class="wrap">
+<section id="sources" class="plane"><div class="wrap">
   <h2>Official resources</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Installation</a>, <a href="https://playwright.dev/docs/writing-tests">writing tests</a>, <a href="https://playwright.dev/docs/running-tests">running and debugging</a>, <a href="https://playwright.dev/docs/codegen-intro">generating tests</a>, <a href="https://playwright.dev/docs/trace-viewer-intro">trace viewer</a>, <a href="https://playwright.dev/docs/ci-intro">CI with GitHub Actions</a></li>
