@@ -121,7 +121,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#evaluation">13 questions</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
+  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#evaluation">13 questions</a><a href="#queue">Queue design</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -453,7 +453,290 @@ Playwright = CI minutes + training     + (build hours + repair hours) × hourly 
   <p class="note">Sources: <a href="https://playwright.dev/docs/intro">Playwright documentation</a>, <a href="https://www.uipath.com/pricing">UiPath plans and pricing</a>, <a href="https://docs.uipath.com/test-cloud/automation-cloud/latest/admin-guide/unified-pricing-licensing-plan-framework">UiPath Test Cloud licensing</a>, <a href="https://docs.github.com/en/rest/actions/workflows">GitHub workflow API</a>. Checked December 2026.</p>
 </div></section>
 
-<section id="strategy" class="plane"><div class="wrap">
+<section id="queue" class="plane"><div class="wrap">
+  <h2>A queue design for long runs, such as 20,000 rows</h2>
+  <p>Some work isn't a test: the same screen steps have to run for thousands of rows over many hours. UiPath has queues in Orchestrator for this. Playwright has none, but you can build one from a small database and a few workers.</p>
+  <div class="verdict"><b>Short answer</b>Yes, a queue-based design works with Playwright. If you already have Orchestrator with enough robots, use its queues. Build your own when robot licences for parallel runs cost too much, or when the team already works in TypeScript.</div>
+  <p>Before building either, ask whether <b>EIB or a web service</b> can load the rows. That avoids the screens altogether. Use the design below when the screens are the only way.</p>
+
+  <h3>The architecture</h3>
+  <figure>
+    <svg viewBox="0 0 900 400" role="img" aria-label="Queue architecture: a loader checks the Excel file and fills the queue database; several Playwright workers each claim one row, process it in Workday and save the result; a supervisor restarts workers, recovers rows and sends alerts; a result file is written at the end" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r17"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r17)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="60" width="140" height="80" rx="8" fill="#ffec99"/><rect x="220" y="60" width="190" height="110" rx="8" fill="#a5d8ff"/>
+        <rect x="510" y="20" width="170" height="54" rx="8" fill="#b2f2bb"/><rect x="510" y="88" width="170" height="54" rx="8" fill="#b2f2bb"/><rect x="510" y="156" width="170" height="54" rx="8" fill="#b2f2bb"/>
+        <rect x="760" y="60" width="120" height="110" rx="8" fill="#ffd8a8"/><rect x="220" y="290" width="190" height="80" rx="8" fill="#d0bfff"/><rect x="20" y="290" width="140" height="80" rx="8" fill="#ffec99"/><rect x="510" y="290" width="170" height="80" rx="8" fill="#ffc9c9"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="90" y="94" font-weight="700">Loader</text><text x="90" y="116" font-size="13">Excel, checked</text><text x="315" y="96" font-weight="700">Queue database</text><text x="315" y="118" font-size="13">one line per row:</text><text x="315" y="136" font-size="13">status, attempts, result</text>
+        <text x="595" y="42" font-weight="700">Worker 1</text><text x="595" y="64" font-size="13">own browser</text><text x="595" y="110" font-weight="700">Worker 2</text><text x="595" y="132" font-size="13">own browser</text><text x="595" y="178" font-weight="700">Worker N</text><text x="595" y="200" font-size="13">own browser</text>
+        <text x="820" y="112" font-weight="700">Workday</text><text x="820" y="134" font-size="13">the screens</text><text x="315" y="324" font-weight="700">Supervisor</text><text x="315" y="346" font-size="13">sweep, restart, pause</text><text x="90" y="324" font-weight="700">Result file</text><text x="90" y="346" font-size="13">done, failed, review</text><text x="595" y="324" font-weight="700">Alert</text><text x="595" y="346" font-size="13">to Teams or email</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a17)">
+        <path d="M164 100 L215 100"/>
+        <path d="M505 48 L415 92" marker-start="url(#a17)"/><path d="M505 115 L415 115" marker-start="url(#a17)"/><path d="M505 183 L415 138" marker-start="url(#a17)"/>
+        <path d="M685 48 L755 92"/><path d="M685 115 L755 115"/><path d="M685 183 L755 138"/>
+        <path d="M315 285 L315 175" marker-start="url(#a17)"/><path d="M215 330 L165 330"/><path d="M415 330 L505 330"/>
+        <path d="M414 300 C470 280, 560 270, 590 216" stroke-dasharray="5 5"/>
+      </g>
+      <g fill="currentColor" font-size="13"><text x="328" y="236">recover stuck rows</text><text x="600" y="258">restart if one stops</text></g>
+    </svg>
+    <figcaption>Workers never talk to each other. The database decides who gets which row, so you can add or lose a worker during the run.</figcaption>
+  </figure>
+  <table class="stack">
+    <thead><tr><th>Part</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><b>Loader</b></td><td>Reads the Excel file, rejects rows with missing or invalid values, and gives each row a unique reference. Loading the same file twice adds nothing.</td></tr>
+      <tr><td><b>Queue database</b></td><td>Holds the status of every row. It is the only record of progress, so a restart continues where the run stopped.</td></tr>
+      <tr><td><b>Workers</b></td><td>Separate processes. Each takes one row, processes it, saves the result and takes the next.</td></tr>
+      <tr><td><b>Supervisor</b></td><td>Starts the workers, restarts any that stop, returns stuck rows to the queue, and sends an alert if the run pauses.</td></tr>
+      <tr><td><b>Result file</b></td><td>An Excel or CSV file with each row's outcome and Workday confirmation, for the business owner.</td></tr>
+    </tbody>
+  </table>
+  <p>Use the Playwright <b>library</b> (<code>import { chromium } from 'playwright'</code>), not the Playwright Test runner. The runner is made for tests and reports, not for processing a queue. Page objects can be shared between the two.</p>
+
+  <h3>UiPath queues against your own queue</h3>
+  <table class="stack">
+    <thead><tr><th>Need</th><th>UiPath Orchestrator</th><th>Playwright with your own queue</th></tr></thead>
+    <tbody>
+      <tr><td><b>Give each row to one worker</b></td><td>Built in: Get Transaction Item</td><td>Build it: the <code>claim()</code> function</td></tr>
+      <tr><td><b>Block duplicate rows</b></td><td>Setting: unique reference</td><td>Primary key on the reference</td></tr>
+      <tr><td><b>Retry</b></td><td>Setting: automatic retry, up to a maximum you choose</td><td>Build it: attempts column and retry time</td></tr>
+      <tr><td><b>Bad data against a screen problem</b></td><td>Business and application exceptions</td><td>Same idea: <code>BusinessError</code> against any other error</td></tr>
+      <tr><td><b>Robot or worker dies</b></td><td>Item stays In Progress and becomes Abandoned after about 24 hours</td><td>You choose the time; five minutes in this design</td></tr>
+      <tr><td><b>Was it submitted before the crash?</b></td><td>Your workflow must check</td><td>Your code must check</td></tr>
+      <tr><td><b>Dashboard, audit, access rights</b></td><td>Built in</td><td>Build it, or query the table</td></tr>
+      <tr><td><b>More parallel runs</b></td><td>More robots and licences</td><td>More processes; limited by memory and by Workday</td></tr>
+      <tr><td><b>Who looks after it</b></td><td>RPA team, with vendor support</td><td>Your engineers</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The life of one row</h3>
+  <figure>
+    <svg viewBox="0 0 900 290" role="img" aria-label="Life of one row: pending, then working, then done; bad data goes to failed; screen problems return the row to pending; after three attempts it goes to failed, or to review if it may already have been submitted" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r18"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="43"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r18)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="100" width="150" height="70" rx="8" fill="#ffec99"/><rect x="330" y="100" width="170" height="70" rx="8" fill="#a5d8ff"/><rect x="700" y="15" width="180" height="66" rx="8" fill="#b2f2bb"/><rect x="700" y="107" width="180" height="66" rx="8" fill="#ffc9c9"/><rect x="700" y="199" width="180" height="66" rx="8" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="95" y="130" font-weight="700">pending</text><text x="95" y="152" font-size="13">waiting its turn</text><text x="415" y="130" font-weight="700">working</text><text x="415" y="152" font-size="13">held by one worker</text>
+        <text x="790" y="42" font-weight="700">done</text><text x="790" y="64" font-size="13">confirmation saved</text><text x="790" y="134" font-weight="700">failed</text><text x="790" y="156" font-size="13">not submitted</text><text x="790" y="226" font-weight="700">review</text><text x="790" y="248" font-size="13">a person checks</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a18)">
+        <path d="M174 122 L325 122"/><path d="M325 152 L174 152"/>
+        <path d="M504 115 L695 50"/><path d="M504 137 L695 140"/><path d="M504 158 L695 230"/>
+      </g>
+      <g fill="currentColor" font-size="13" text-anchor="middle"><text x="250" y="110">claim</text><text x="250" y="176">screen problem,</text><text x="250" y="193">or worker stopped</text>
+        <text x="580" y="66">Workday confirms</text><text x="606" y="129">bad data, or 3 tries</text><text x="566" y="222">3 tries, and it may</text><text x="566" y="239">have been submitted</text></g>
+    </svg>
+    <figcaption>Every row ends in one of three places. Nothing is lost silently.</figcaption>
+  </figure>
+  <p><b>The dangerous moment is just after Submit is clicked.</b> If the browser dies there, nobody knows whether Workday saved the row, and a simple retry could create a duplicate. This design handles it in three steps:</p>
+  <ol class="steps">
+    <li>Just before clicking Submit, the worker sets <code>maybe_submitted</code> on the row.</li>
+    <li>If the row comes back to the queue with that mark, it waits five minutes, then the next worker searches Workday for its reference before doing anything else.</li>
+    <li>If the reference is there, the row is done. If it isn't, the row is submitted again. If the search itself keeps failing, the row goes to review.</li>
+  </ol>
+  <p>This only works if the reference can be found in Workday, for example in a comment, memo or external ID field. If the screen has no such field, find another reliable way to recognise the row, or send every marked row to review.</p>
+
+  <h3>The queue</h3>
+  <p>This version uses SQLite, which is built into recent Node.js versions. It is a single file, so there is no server to request. It suits a pilot and any run on <b>one machine</b>.</p>
+<div class="code" style="break-inside:auto"><pre><code>import { DatabaseSync } from 'node:sqlite';
+
+const LEASE_MS = Number(process.env.LEASE_MS ?? 5 * 60_000);       // longer than any row may take
+const CHECK_DELAY_MS = Number(process.env.CHECK_DELAY_MS ?? 5 * 60_000);
+const MAX_ATTEMPTS = 3;
+const MAX_STREAK = 20;                                             // failures in a row before pausing
+
+const db = new DatabaseSync(process.env.QUEUE_FILE ?? 'queue.db', { timeout: 10_000 });
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS items (
+    ref TEXT PRIMARY KEY,                       -- unique, so loading twice adds nothing
+    data TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',     -- pending, working, done, failed, review
+    attempts INTEGER NOT NULL DEFAULT 0,
+    maybe_submitted INTEGER NOT NULL DEFAULT 0, -- set just before Submit is clicked
+    worker TEXT, lease_until INTEGER, next_try INTEGER NOT NULL DEFAULT 0,
+    result TEXT, error TEXT
+  );
+  CREATE TABLE IF NOT EXISTS control (id INTEGER PRIMARY KEY, streak INTEGER, paused INTEGER);
+  INSERT OR IGNORE INTO control VALUES (1, 0, 0);
+`);
+
+export type Item = { ref: string; data: string; attempts: number; maybe_submitted: number; worker: string };
+
+export function load(rows: { ref: string }[]) {
+  const add = db.prepare('INSERT OR IGNORE INTO items (ref, data) VALUES (?, ?)');
+  db.exec('BEGIN IMMEDIATE');
+  for (const row of rows) add.run(row.ref, JSON.stringify(row));
+  db.exec('COMMIT');
+}
+
+// One statement finds a row and takes it, so two workers never get the same one
+export function claim(worker: string): Item | undefined {
+  const now = Date.now();
+  return db.prepare(`
+    UPDATE items SET status = 'working', worker = ?, attempts = attempts + 1, lease_until = ?
+    WHERE ref = (SELECT ref FROM items
+                 WHERE status = 'pending' AND next_try &lt;= ?
+                   AND (SELECT paused FROM control) = 0
+                 ORDER BY rowid LIMIT 1)
+    RETURNING ref, data, attempts, maybe_submitted, worker`).get(worker, now + LEASE_MS, now) as Item | undefined;
+}
+
+// Every later change must prove that this worker still holds the row
+function change(item: Item, set: string, ...values: (string | number)[]) {
+  const r = db.prepare(`UPDATE items SET ${set}
+    WHERE ref = ? AND worker = ? AND attempts = ? AND status = 'working' AND lease_until &gt; ?`)
+    .run(...values, item.ref, item.worker, item.attempts, Date.now());
+  if (r.changes !== 1) throw new Error(`Lost the row ${item.ref}`);
+}
+
+export function markSubmitting(item: Item) {
+  change(item, 'maybe_submitted = 1, lease_until = ?', Date.now() + LEASE_MS);
+}
+export function done(item: Item, result: string) {
+  change(item, `status = 'done', result = ?, error = NULL`, result);
+  db.exec('UPDATE control SET streak = 0');
+}
+export function reject(item: Item, reason: string) {   // the data is wrong: a retry won't help
+  change(item, `status = 'failed', error = ?`, reason);
+}
+
+// Screen or network problem: try again later, or hand over to a person
+const GIVE_BACK = `
+  status = CASE WHEN attempts &lt; ${MAX_ATTEMPTS} THEN 'pending'
+                WHEN maybe_submitted = 1 THEN 'review' ELSE 'failed' END,
+  next_try = ? + CASE WHEN maybe_submitted = 1 THEN ${CHECK_DELAY_MS} ELSE 0 END,
+  error = ?`;
+export function giveBack(item: Item, reason: string) {
+  change(item, GIVE_BACK, Date.now(), reason);
+  db.prepare(`UPDATE control SET streak = streak + 1,
+    paused = CASE WHEN streak + 1 &gt;= ? THEN 1 ELSE paused END`).run(MAX_STREAK);
+}
+// Run every minute: rows held by a worker that died go back in the queue
+export function sweep() {
+  const now = Date.now();
+  db.prepare(`UPDATE items SET ${GIVE_BACK} WHERE status = 'working' AND lease_until &lt;= ?`)
+    .run(now, 'Worker stopped', now);
+}
+
+export const resume = () =&gt; db.exec('UPDATE control SET streak = 0, paused = 0');
+export const isPaused = () =&gt; (db.prepare('SELECT paused FROM control').get() as any).paused === 1;
+export const counts = () =&gt; db.prepare('SELECT status, count(*) AS n FROM items GROUP BY status').all() as { status: string; n: number }[];
+export const unfinished = () =&gt; counts().some(c =&gt; c.status === 'pending' || c.status === 'working');</code></pre></div>
+  <p><b>For workers on several machines, use PostgreSQL</b>, because a SQLite file shouldn't be shared over a network drive. The design stays the same. The main change is in how a row is claimed. Keep the pause check too, and add a run ID if several runs share the table:</p>
+<div class="code"><pre><code>-- PostgreSQL version of claim(): each worker skips rows another worker is taking
+UPDATE items SET status = 'working', worker = $1, attempts = attempts + 1,
+                 lease_until = now() + interval '5 minutes'
+WHERE ref = (SELECT ref FROM items
+             WHERE status = 'pending' AND next_try &lt;= now()
+             ORDER BY next_try, ref LIMIT 1
+             FOR UPDATE SKIP LOCKED)
+RETURNING ref, data, attempts, maybe_submitted, worker;</code></pre></div>
+
+  <h3>The worker</h3>
+<div class="code"><pre><code>import { chromium, type Page } from 'playwright';
+import * as queue from './queue.ts';
+import { signIn, findExisting, processRow, BusinessError } from './workday-row.ts';
+
+const me = `worker-${process.pid}`;
+const ROW_LIMIT_MS = 3 * 60_000;                    // must be shorter than the lease
+const STOP_AT = Number(process.env.STOP_AT ?? Infinity);
+const sleep = (ms: number) =&gt; new Promise(r =&gt; setTimeout(r, ms));
+
+const browser = await chromium.launch();
+let page: Page | undefined;
+let used = 0;
+
+async function freshPage() {                        // new context: clean memory, valid login
+  await page?.context().close().catch(() =&gt; {});
+  page = undefined;
+  const context = await browser.newContext();
+  context.setDefaultTimeout(30_000);
+  const next = await context.newPage();
+  await signIn(next);
+  used = 0;
+  return next;
+}
+
+while (Date.now() &lt; STOP_AT &amp;&amp; queue.unfinished()) {
+  const item = queue.claim(me);
+  if (!item) { await sleep(2_000); continue; }      // paused, or waiting for a retry time
+
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    if (!page || used++ &gt;= 100) page = await freshPage();
+    const context = page.context();
+    timer = setTimeout(() =&gt; context.close().catch(() =&gt; {}), ROW_LIMIT_MS);
+
+    // An earlier attempt may have got through: look before submitting again
+    const existing = item.maybe_submitted ? await findExisting(page, item.ref) : null;
+    const result = existing
+      ?? await processRow(page, JSON.parse(item.data), () =&gt; queue.markSubmitting(item));
+    queue.done(item, result);
+  } catch (e) {
+    const reason = String(e).slice(0, 500);
+    try {
+      if (e instanceof BusinessError) queue.reject(item, reason);
+      else queue.giveBack(item, reason);
+    } catch (lost) { console.error(String(lost)); } // someone else has the row now
+    if (!(e instanceof BusinessError)) {
+      await page?.context().close().catch(() =&gt; {});
+      page = undefined;                             // start clean after a crash
+    }
+  } finally { clearTimeout(timer); }
+}
+await browser.close();</code></pre></div>
+  <p>The Workday steps live in <code>workday-row.ts</code>, so the queue code doesn't change when a screen does:</p>
+  <ul>
+    <li><code>signIn(page)</code>: signs in with the test or service account.</li>
+    <li><code>findExisting(page, ref)</code>: returns the confirmation if the reference is already in Workday, <code>null</code> if it definitely isn't, and throws an error if it can't tell.</li>
+    <li><code>processRow(page, row, beforeSubmit)</code>: fills the form, calls <code>beforeSubmit()</code>, clicks Submit and returns the confirmation. It throws <code>BusinessError</code> when Workday rejects the data.</li>
+  </ul>
+<div class="code"><pre><code>bulk-run/
+  src/queue.ts          the table, claim, retry and pause rules
+  src/worker.ts         one browser, one row at a time
+  src/workday-row.ts    signIn, findExisting, processRow, BusinessError
+  src/load.ts           Excel to queue, rejects bad rows first
+  src/supervisor.ts     starts workers, sweeps, alerts, writes the result file
+  .env                  tenant and account, never in Git</code></pre></div>
+
+  <h3>How many workers?</h3>
+  <p>20,000 rows in 12 hours is one row every 2.2 seconds. The numbers are the same for UiPath robots:</p>
+  <table>
+    <thead><tr><th>Time per row</th><th>Minimum workers</th><th>With 30% spare</th></tr></thead>
+    <tbody>
+      <tr><td>15 seconds</td><td>7</td><td>10</td></tr>
+      <tr><td>30 seconds</td><td>14</td><td>19</td></tr>
+      <tr><td>60 seconds</td><td>28</td><td>37</td></tr>
+      <tr><td>2 minutes</td><td>56</td><td>73</td></tr>
+    </tbody>
+  </table>
+  <p>Test with 200 rows on 1, 5 and then 10 workers. If each row gets slower as workers are added, Workday or the machine is the limit, and more workers won't help.</p>
+
+  <h3>Rules for a safe run</h3>
+  <ul>
+    <li><b>Pause when many rows fail in a row.</b> The queue stops handing out rows after 20 screen problems without a success. Fix the cause, then call <code>resume()</code>.</li>
+    <li><b>Keep the row limit shorter than the hold time.</b> Here a row may take three minutes and is held for five, so a slow worker is stopped before its row is given away.</li>
+    <li><b>Agree the run with your Workday administrator:</b> the time window, the number of sessions, and whether one account may hold several at once.</li>
+    <li><b>Avoid clashes.</b> Two rows that change the same employee shouldn't run at the same time. Group them into one queue item.</li>
+    <li><b>Protect the data.</b> The queue holds employee data. Encrypt the disk, limit who can open it, and delete it on an agreed date.</li>
+    <li><b>Mind the host.</b> GitHub-hosted runners stop a job after six hours, so use your own machine or server for a 12-hour run.</li>
+    <li><b>Go live in steps:</b> 10 rows in a test tenant, then 200, then a full rehearsal. Stop a worker on purpose during the rehearsal and check for duplicates.</li>
+  </ul>
+  <p class="note">What was tested: the SQLite queue and worker code above ran 300 made-up rows with five workers against a small local web page, not Workday. Three workers were stopped straight after Submit, and 13 confirmations were lost on purpose. All 294 valid rows were submitted exactly once and the 6 invalid rows were marked failed. The PostgreSQL query wasn't run, and the supervisor and loader aren't included as code. Sources: <a href="https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/queue-item-statuses">UiPath queue item statuses</a>, <a href="https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/managing-queues-in-orchestrator">UiPath queue settings</a>, <a href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SKIP LOCKED</a>. Checked December 2026.</p>
+</div></section>
+
+<section id="strategy"><div class="wrap">
   <h2>Test Workday from the bottom up: APIs first, screens last</h2>
   <p>Most UiPath Workday suites are all UI: log in, click, type, check. That is the slowest and most brittle layer. Playwright lets you push most checks down to the API and report layer, where a run takes seconds and isn't affected by UI changes in a release.</p>
   <figure>
@@ -485,7 +768,7 @@ Playwright = CI minutes + training     + (build hours + repair hours) × hourly 
   </figure>
 </div></section>
 
-<section id="api"><div class="wrap">
+<section id="api" class="plane"><div class="wrap">
   <h2>API testing: the biggest gain over UiPath</h2>
   <p>UiPath can call Workday through the HTTP Request activity, the Workday activities package or Integration Service connectors. That works, but assertions, schema checks and parallel data-driven runs are awkward to build in a workflow designer. Playwright's <code>request</code> fixture is a full HTTP client inside the test runner, with the same <code>expect</code>, retries, tags and reports as your UI tests.</p>
   <div class="cols">
@@ -547,7 +830,7 @@ test('worker lookup returns the seeded test worker @api', async ({ wd }) =&gt; {
   <p class="note">Hosts, tenant names and report owners come from your tenant's "View API Clients" and report web-service URLs. Endpoint versions differ by tenant, so check yours before relying on these paths.</p>
 </div></section>
 
-<section id="security" class="plane"><div class="wrap">
+<section id="security"><div class="wrap">
   <h2>Security access testing: turn the access matrix into tests</h2>
   <p>Workday security is security groups, domains and business-process policies. A release or configuration change can quietly grant or remove access. Testing it by proxying as each user and clicking around doesn't scale. Turn your expected-access matrix into data, generate one test per row, and check each row two ways.</p>
   <figure>
@@ -607,7 +890,7 @@ for (const row of matrix) {
   </div>
 </div></section>
 
-<section id="ui"><div class="wrap">
+<section id="ui" class="plane"><div class="wrap">
   <h2>UI automation: Workday's <code>data-automation-id</code> is your selector</h2>
   <p>Workday renders most controls with a <code>data-automation-id</code> attribute that stays fairly stable across releases. In UiPath you probably already lean on it in selectors. In Playwright, set it as the test ID attribute once, and <code>getByTestId()</code> reads cleanly everywhere. Combine it with role-based locators (<code>getByRole('button', {name: 'Submit'})</code>) and you rarely need XPath.</p>
   <h3>Config: one place for tenants, auth, retries and reports</h3>
@@ -692,7 +975,7 @@ export class WorkdayShell {
   </div>
 </div></section>
 
-<section id="selectors" class="plane"><div class="wrap">
+<section id="selectors"><div class="wrap">
   <h2>Selectors on dynamic ERP screens: Playwright is stricter, UiPath is more forgiving</h2>
   <p>Workday and Salesforce generate their pages at run time. IDs change between sessions, the same button can exist twice in the page, lists load as you scroll, and Salesforce Lightning hides components inside shadow DOM. Both tools can cope, but they handle uncertainty in opposite ways, and that decides which is better where.</p>
   <figure>
@@ -884,7 +1167,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <p>A good habit in both tools: when a selector breaks in a release, don't just patch it. Move it one rung up the ladder, so it doesn't break again next release.</p>
 </div></section>
 
-<section id="regression"><div class="wrap">
+<section id="regression" class="plane"><div class="wrap">
   <h2>Regression: tag everything, run the right slice at the right time</h2>
   <p>In UiPath you'd build separate test sets in Test Manager. In Playwright, tags in test titles do the job, and CI chooses which slice to run.</p>
   <table class="stack">
@@ -909,7 +1192,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <ul><li>Seed data with known IDs (<code>QA_Seed_Worker_01</code>) through EIB or the API after each tenant refresh, rather than depending on whatever production data was copied.</li><li>Generate unique values for anything a test creates (<code>`QA-${Date.now()}`</code>) so parallel workers don't collide.</li><li>Use API calls to set up and clean up (create a worker by API, then test the change-job journey in the UI). This is the biggest speed-up over all-UI UiPath flows.</li></ul>
 </div></section>
 
-<section id="reliability" class="plane"><div class="wrap">
+<section id="reliability"><div class="wrap">
   <h2>Flaky tests: find the cause, don't hide it with retries</h2>
   <p>In UiPath, a Retry Scope that eventually passes counts as a success. In a test suite, a test that passes only on its second try is a warning. Either the test is unreliable or Workday is, and you need to know which. Retries in CI are there so you can diagnose the problem, not so you can forget it: Playwright reports such tests as "flaky", and every flaky test needs an owner and a fix.</p>
   <figure>
@@ -958,7 +1241,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   </div>
 </div></section>
 
-<section id="structure"><div class="wrap">
+<section id="structure" class="plane"><div class="wrap">
   <h2>Project structure: one repo, three kinds of owner</h2>
   <p>A UiPath project mixes everything in one Studio project. In a Playwright repo, each folder has a clear owner. The security team only touches the Excel file in <code>test-data/</code>. QA engineers own the code. Whoever runs your CI owns the pipelines and the reporter. That split is what makes self-service safe.</p>
   <figure>
@@ -1067,7 +1350,7 @@ test('HR Partner hires into own supervisory org @regression @hire', async ({ she
   <p class="note">npm runs <code>pretest:security</code> automatically before <code>test:security</code>, so the Excel file is always converted and checked first.</p>
 </div></section>
 
-<section id="tenants" class="plane"><div class="wrap">
+<section id="tenants"><div class="wrap">
   <h2>One suite, several tenants on different releases</h2>
   <p>Workday upgrades tenants at different times. The <b>Preview</b> tenant gets each feature release about five weeks before production. <b>Sandbox</b> is usually a weekly copy of production, so it stays on production's release until the upgrade weekend. Implementation tenants follow their own schedule. During that window the same screen can look different from one tenant to another: a renamed button, a new field, a step that moved. The goal is <b>one suite and one main branch</b> that passes on every tenant, with the differences kept in one small, temporary place.</p>
   <p class="note">Check your own tenants' dates in Workday Community: names and refresh schedules vary between customers, and some organisations call the early tenant "Sandbox Preview". The design below works whichever tenants get the release first.</p>
@@ -1280,7 +1563,7 @@ await submit.click();</code></pre></div>
   </ol>
 </div></section>
 
-<section id="selfservice"><div class="wrap">
+<section id="selfservice" class="plane"><div class="wrap">
   <h2>Let the security team run it themselves, with one button</h2>
   <p>The security team shouldn't install Node or open VS Code. Give them the same experience as an unattended UiPath process started from Orchestrator: update a spreadsheet, press Run, read the results in Teams and Excel. The pipeline does everything in between.</p>
   <figure>
@@ -1380,7 +1663,7 @@ jobs:
   </div>
 </div></section>
 
-<section id="credentials" class="plane"><div class="wrap">
+<section id="credentials"><div class="wrap">
   <h2>Credentials: in a vault, injected at run time, never in files</h2>
   <p>In UiPath you keep passwords in Orchestrator Credential assets. The Playwright equivalent is your company's secret vault, linked to the CI environment, which hands secrets to the test process as environment variables for the length of one run. Test code reads them by name and never sees where they're stored.</p>
   <figure>
@@ -1447,7 +1730,7 @@ TEAMS_WEBHOOK_URL=</code></pre></div>
   </div>
 </div></section>
 
-<section id="session"><div class="wrap">
+<section id="session" class="plane"><div class="wrap">
   <h2>Starting tests already logged in</h2>
   <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
   <table class="stack">
@@ -1498,7 +1781,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </div>
 </div></section>
 
-<section id="excel" class="plane"><div class="wrap">
+<section id="excel"><div class="wrap">
   <h2>Reading Excel: convert and check it before the tests start</h2>
   <p>In UiPath, Read Range drops a sheet straight into a DataTable. In Playwright, read the workbook in a small script that runs first (<code>pretest:security</code>), checks every row, and writes JSON for the tests. Bad data then fails in seconds with a row number the analyst understands. It also avoids a technical limit: Playwright collects tests before running anything, so it can't wait for an Excel file to load while it builds the test list.</p>
   <h3>The sheet the security team maintains</h3>
@@ -1558,7 +1841,7 @@ main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pr
   </div>
 </div></section>
 
-<section id="reporting"><div class="wrap">
+<section id="reporting" class="plane"><div class="wrap">
   <h2>Reports and notifications: give each audience its own view</h2>
   <p>UiPath gives you Orchestrator logs and Test Manager. Playwright gives you reporters: plugins that receive every result. Use the built-in ones for engineers, and write one small custom reporter that produces what the security team and release managers actually read: an Excel file and a Teams message.</p>
   <table class="stack">
@@ -1646,7 +1929,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="typescript" class="plane"><div class="wrap">
+<section id="typescript"><div class="wrap">
   <h2>TypeScript, translated from what you already write</h2>
   <p>You know variables, arguments, control flow, exceptions and data tables from VB.NET or C# in UiPath. TypeScript is mostly new syntax for the same ideas. The one truly new concept is <b>async/await</b>: every browser and API action returns a promise. Forget an <code>await</code>, and the next line runs before the click finishes. That is the most common cause of flaky tests for newcomers.</p>
   <table class="stack">
@@ -1674,7 +1957,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="migrate"><div class="wrap">
+<section id="migrate" class="plane"><div class="wrap">
   <h2>Migration: sort the 100 bots before you rewrite any</h2>
   <p>Your existing automations are working assets. Triage each one with three questions, migrate the ones with the highest payoff first, and let UiPath keep the work it's best at.</p>
   <figure>
@@ -1714,7 +1997,7 @@ export default class WorkdayReporter implements Reporter {
   </ol>
 </div></section>
 
-<section id="roadmap" class="plane"><div class="wrap">
+<section id="roadmap"><div class="wrap">
   <h2>A 12-week roadmap for an experienced UiPath developer</h2>
   <p>With ten years of automation logic behind you, the hard part is tooling and syntax, not thinking. Two weeks per stage, an hour or two a day, built around a real Workday sandbox project.</p>
   <figure>
@@ -1752,7 +2035,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Worth adding once you're comfortable: ESLint with <code>eslint-plugin-playwright</code> (it catches missing <code>await</code>), Zod for API response schemas, Allure for richer reports, and the ISTQB Test Automation Engineer syllabus to frame what you've learned.</p>
 </div></section>
 
-<section id="interview"><div class="wrap">
+<section id="interview" class="plane"><div class="wrap">
   <h2>Explaining your framework in a senior SDET interview</h2>
   <p>"Walk me through your Playwright framework" is the question senior SDET interviews hinge on. The interviewer wants design reasons and trade-offs, not a list of tools. Give a two-to-three-minute overview in a fixed order, then let them choose where to dig in. Your UiPath years are an asset here: you've already made most of these design decisions once, in a different medium.</p>
   <figure>
@@ -1816,7 +2099,7 @@ export default class WorkdayReporter implements Reporter {
   <p class="note">Interview structure adapted from the "Explain Your Playwright Framework" senior SDET guide (Naagi Automation Labs), rewritten for a Workday framework and a UiPath background.</p>
 </div></section>
 
-<section id="limits" class="plane"><div class="wrap">
+<section id="limits"><div class="wrap">
   <h2>Where Playwright stops: limitations to plan around</h2>
   <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
   <table class="stack">
@@ -1835,7 +2118,7 @@ export default class WorkdayReporter implements Reporter {
   </table>
 </div></section>
 
-<section id="pitfalls"><div class="wrap">
+<section id="pitfalls" class="plane"><div class="wrap">
   <h2>Pitfalls specific to Workday</h2>
   <table class="stack">
     <thead><tr><th>Pitfall</th><th>What happens</th><th>Do this</th></tr></thead>
@@ -1852,7 +2135,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Commercial Workday-specific testing tools exist as well, such as Kainos Smart and Workday's own testing offerings. They're worth comparing if your organisation wants a vendor-supported product rather than a code framework you maintain yourself.</p>
 </div></section>
 
-<section id="sources" class="plane"><div class="wrap">
+<section id="sources"><div class="wrap">
   <h2>Sources and where to verify</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Playwright documentation</a>: <a href="https://playwright.dev/docs/locators">locators</a>, <a href="https://playwright.dev/docs/api-testing">API testing</a>, <a href="https://playwright.dev/docs/auth">authentication</a>, <a href="https://playwright.dev/docs/test-sharding">sharding</a>, <a href="https://playwright.dev/docs/trace-viewer">trace viewer</a>, <a href="https://playwright.dev/docs/test-agents">test agents</a>, <a href="https://playwright.dev/docs/test-fixtures">fixtures</a>, <a href="https://playwright.dev/docs/pom">page object models</a>, <a href="https://playwright.dev/docs/test-configuration">configuration</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/browser-contexts">browser contexts</a></li>
@@ -1896,6 +2179,7 @@ export default class WorkdayReporter implements Reporter {
     ['Waiting', 'Timeouts, Delay, Element Exists, Wait for Ready', 'Auto-wait before every action; assertions retry'],
     ['API testing', 'HTTP Request activity, Workday activities, Integration Service', 'Built-in request fixture with the same runner, assertions and reports'],
     ['Data-driven', 'Excel, DataTables, Test Data Queues', 'JSON, CSV or generated data in for…of loops'],
+    ['Long queued runs', 'Orchestrator queues, with retry and status built in', 'No queue included; build one with a database and workers (see Queue design)'],
     ['Parallel runs', 'One robot per job; more speed means more licences', 'Workers and shards; limited only by CI capacity'],
     ['Browsers', 'Chrome, Edge, Firefox via extensions', 'Chromium, Firefox, WebKit; headless by default'],
     ['Beyond the browser', 'Desktop, Citrix, SAP GUI, Excel, email, PDFs', 'Browser and HTTP only (Electron apps too)'],
