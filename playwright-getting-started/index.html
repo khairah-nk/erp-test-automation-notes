@@ -117,7 +117,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#fixtures">Fixtures</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#session">Logged-in sessions</a><a href="#limits">Limitations</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
+  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#fixtures">Fixtures</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#pom">Page objects</a><a href="#projects">Projects</a><a href="#parallel">Isolation and parallel</a><a href="#waiting">Waiting</a><a href="#api">API and mocking</a><a href="#tags">Tags and retries</a><a href="#reports">Reports</a><a href="#envs">Environments</a><a href="#session">Logged-in sessions</a><a href="#limits">Limitations</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
 </div></nav>
 
 <main>
@@ -581,6 +581,290 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
     </tbody>
   </table>
   <p>Add the lint rules from <code>eslint-plugin-playwright</code> early: they catch a missing <code>await</code> and other beginner mistakes as you type.</p>
+</div></section>
+
+<section id="pom" class="plane"><div class="wrap">
+  <h2>Page Object Model: selectors in one place</h2>
+  <p>A <b>page object</b> is a class for one screen. It holds that screen's locators and the actions a user takes there. Tests call <code>loginPage.login(user)</code> instead of repeating selectors, so when a release changes a screen you fix one file, not fifty tests.</p>
+<div class="code"><pre><code>// pages/login.page.ts
+import { type Page, type Locator } from '@playwright/test';
+
+export class LoginPage {
+  readonly username: Locator;
+  readonly password: Locator;
+  readonly signIn: Locator;
+
+  constructor(private readonly page: Page) {
+    this.username = page.getByLabel('Username');
+    this.password = page.getByLabel('Password');
+    this.signIn = page.getByRole('button', { name: 'Sign In' });
+  }
+
+  async goto() {
+    await this.page.goto('/login');
+  }
+
+  async login(user: string, pass: string) {
+    await this.username.fill(user);
+    await this.password.fill(pass);
+    await this.signIn.click();
+  }
+}</code></pre></div>
+  <p>Hand page objects to tests through a fixture, so no test has to create them:</p>
+<div class="code"><pre><code>// fixtures.ts
+import { test as base } from '@playwright/test';
+import { LoginPage } from './pages/login.page';
+
+export const test = base.extend&lt;{ loginPage: LoginPage }&gt;({
+  loginPage: async ({ page }, use) =&gt; { await use(new LoginPage(page)); },
+});
+
+// login.spec.ts
+test('user can sign in', async ({ loginPage, page }) =&gt; {
+  await loginPage.goto();
+  await loginPage.login(process.env.APP_USER!, process.env.APP_PASSWORD!);
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+});</code></pre></div>
+<p class="note">Coming from UiPath: a page object plays the role of an Object Repository plus a library of reusable workflows for one screen.</p>
+  <div class="cols">
+    <div class="card"><h3>Keep in the page object</h3><ul><li>Locators, defined once</li><li>User actions as methods: <code>submitExpense()</code>, <code>approve()</code></li><li>Small helpers that read values, such as <code>getStatus()</code></li></ul></div>
+    <div class="card"><h3>Keep in the test</h3><ul><li>The assertions: what the business expects</li><li>Test data and its setup</li><li>The order of steps that makes up the scenario</li></ul></div>
+    <div class="card"><h3>Components</h3><p>Parts shared by many screens (a header, a search prompt, a date picker, a grid) get their own small class that page objects reuse. In an ERP this is where most of the saving is.</p></div>
+  </div>
+</div></section>
+
+<section id="projects"><div class="wrap">
+  <h2>Projects: the same tests for each role, browser or environment</h2>
+  <p>A <b>project</b> in <code>playwright.config.ts</code> is a named group of settings. Every test runs once per project, so one suite can run as each user role, in several browsers, or against another environment, without copying tests.</p>
+  <figure>
+    <svg viewBox="0 0 900 210" role="img" aria-label="A setup project logs in and saves one login file per role; the hr and manager projects depend on it and each loads its own file" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r8"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="27"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <rect x="20" y="60" width="250" height="100" rx="10" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2" filter="url(#r8)"/>
+      <rect x="360" y="20" width="240" height="70" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="2" filter="url(#r8)"/>
+      <rect x="360" y="125" width="240" height="70" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="2" filter="url(#r8)"/>
+      <rect x="680" y="60" width="200" height="100" rx="10" fill="#d3f9d8" stroke="#1e1e1e" stroke-width="2" filter="url(#r8)"/>
+      <g fill="#1e1e1e">
+        <text x="40" y="90" font-weight="700">project: setup</text><text x="40" y="114" font-size="13">logs in as each role and</text><text x="40" y="134" font-size="13">saves .auth/hr.json, .auth/manager.json</text>
+        <text x="378" y="48" font-weight="700">project: hr</text><text x="378" y="72" font-size="13">storageState: .auth/hr.json</text>
+        <text x="378" y="153" font-weight="700">project: manager</text><text x="378" y="177" font-size="13">storageState: .auth/manager.json</text>
+        <text x="698" y="90" font-weight="700">same test files</text><text x="698" y="114" font-size="13">run once per project,</text><text x="698" y="134" font-size="13">shown per project in the report</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a8)"><path d="M274 100 Q320 70 356 58"/><path d="M274 120 Q320 150 356 160"/><path d="M604 55 Q650 70 676 90"/><path d="M604 160 Q650 145 676 130"/></g>
+    </svg>
+    <figcaption>The setup project runs first because the other projects list it in <code>dependencies</code>.</figcaption>
+  </figure>
+<div class="code"><pre><code>// playwright.config.ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  use: { baseURL: process.env.BASE_URL },
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    {
+      name: 'hr',
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/hr.json' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'manager',
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/manager.json' },
+      dependencies: ['setup'],
+      testIgnore: /admin\/.*/,            // managers skip the admin tests
+    },
+    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } },
+  ],
+});</code></pre></div>
+  <p>Run one project with <code>npx playwright test --project=manager</code>, or several by repeating the flag. Use <code>testMatch</code> and <code>testIgnore</code> to decide which files belong to which project. This is also how a security-role suite checks that each role sees only what it should: the same test, run as different users.</p>
+<p class="note">Coming from UiPath: projects cover what you would otherwise do with one copy of a process per robot account, or a config sheet per environment.</p>
+</div></section>
+
+<section id="parallel" class="plane"><div class="wrap">
+  <h2>Test isolation and parallel runs</h2>
+  <p>Each test gets its own <b>browser context</b>: a fresh, private browser session with no cookies or storage from other tests. That isolation is what lets Playwright run tests at the same time in several <b>worker</b> processes, which is why a large suite can finish in minutes.</p>
+  <table class="stack">
+    <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>workers: 4</code> (config) or <code>--workers=4</code></td><td>How many worker processes run at once. The default is half your CPU cores. Start low against a shared test tenant.</td></tr>
+      <tr><td><code>fullyParallel: true</code></td><td>Run tests inside the same file in parallel too, not only separate files</td></tr>
+      <tr><td><code>test.describe.configure({ mode: 'serial' })</code></td><td>Run a file's tests in order, and skip the rest after one fails. Use rarely: for a real multi-step business process.</td></tr>
+      <tr><td><code>test.describe.configure({ mode: 'parallel' })</code></td><td>Make one file parallel when the rest of the suite isn't</td></tr>
+    </tbody>
+  </table>
+  <h3>The real problem: shared test data</h3>
+  <p>Browsers are isolated; the application's data isn't. Two workers editing the same worker record, or approving the same expense report, will break each other at random. Give each test its own data:</p>
+<div class="code"><pre><code>test('rename a cost center', async ({ page }, testInfo) =&gt; {
+  // unique per run and per worker, so parallel tests never collide
+  const name = `QA-CC-${testInfo.workerIndex}-${Date.now()}`;
+  // ...create it, edit it, assert, then clean up (ideally in a fixture)
+});</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Do</h3><ul><li>Create the data a test needs, through the API where you can</li><li>Clean it up in a fixture, after <code>use()</code></li><li>Give shared records a separate test user per worker: <code>testInfo.parallelIndex</code> picks one</li></ul></div>
+    <div class="card"><h3>Don't</h3><ul><li>Let test B rely on data test A created</li><li>Depend on test order, except inside a serial group</li><li>Share one login file between tests that change the same records</li></ul></div>
+  </div>
+<p class="note">Coming from UiPath: robots run their own queue items; here each test must own its own data in the same way.</p>
+</div></section>
+
+<section id="waiting"><div class="wrap">
+  <h2>Auto-waiting and web-first assertions</h2>
+  <p>Playwright waits for you, in two places. Knowing exactly where is the difference between a stable suite and a flaky one.</p>
+  <div class="cols">
+    <div class="card"><h3>1. Actions wait</h3><p>Before <code>click()</code>, <code>fill()</code> and other actions, Playwright waits until the element is attached, visible, stable (not animating), enabled and able to receive the click. No extra wait is needed.</p></div>
+    <div class="card"><h3>2. Assertions retry</h3><p><code>await expect(locator).toHaveText('Approved')</code> checks again and again until it passes or the assertion timeout (5 s by default) runs out. These are called <b>web-first assertions</b>.</p></div>
+  </div>
+  <h3>Retrying and non-retrying checks</h3>
+<div class="code"><pre><code>// ✅ retries until the text appears
+await expect(page.getByTestId('status')).toHaveText('Approved');
+
+// ❌ reads the text once, right now, and compares; flaky if the page is still updating
+expect(await page.getByTestId('status').textContent()).toBe('Approved');</code></pre></div>
+  <p>Rule of thumb: if the value comes from the page, put the locator inside <code>expect(...)</code>. A plain value such as a number or an API response body uses the ordinary, non-retrying matchers like <code>toBe</code> and <code>toEqual</code>.</p>
+  <h3>When the thing to wait for isn't a locator</h3>
+<div class="code"><pre><code>// keep calling a function until its result matches
+await expect.poll(async () =&gt; (await request.get('/api/jobs/42')).status()).toBe(200);
+
+// retry a whole block until every check in it passes
+await expect(async () =&gt; {
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.getByText('Payroll complete')).toBeVisible({ timeout: 1000 });
+}).toPass({ timeout: 60_000 });
+
+// wait for a specific network response
+const saved = page.waitForResponse(r =&gt; r.url().includes('/api/save') &amp;&amp; r.ok());
+await page.getByRole('button', { name: 'Save' }).click();
+await saved;</code></pre></div>
+  <table class="stack">
+    <thead><tr><th>Timeout</th><th>Default</th><th>Change it with</th></tr></thead>
+    <tbody>
+      <tr><td>Whole test</td><td>30 s</td><td><code>timeout</code> in config, or <code>test.setTimeout()</code> / <code>test.slow()</code> in a test</td></tr>
+      <tr><td>Each assertion</td><td>5 s</td><td><code>expect: { timeout }</code> in config, or <code>{ timeout }</code> on one assertion</td></tr>
+      <tr><td>Each action</td><td>No limit of its own (the test timeout applies)</td><td><code>use: { actionTimeout }</code></td></tr>
+      <tr><td>Navigation</td><td>No limit of its own (the test timeout applies)</td><td><code>use: { navigationTimeout }</code></td></tr>
+    </tbody>
+  </table>
+<p class="note">Coming from UiPath: auto-waiting replaces Delay activities and most "Element Exists" retry loops; <code>toPass</code> is the coded version of a Retry Scope.</p>
+</div></section>
+
+<section id="api" class="plane"><div class="wrap">
+  <h2>API testing and network mocking</h2>
+  <p>Playwright includes an HTTP client, the <code>request</code> fixture. It uses the config's <code>baseURL</code> and runs without a browser, so API tests are fast. Use it for pure API tests, and inside UI tests to create data before the screen is checked.</p>
+<div class="code"><pre><code>test('create and read an expense', async ({ request }) =&gt; {
+  const created = await request.post('/api/expenses', {
+    data: { amount: 50, currency: 'USD' },
+    headers: { Authorization: `Bearer ${process.env.API_TOKEN}` },
+  });
+  await expect(created).toBeOK();                       // any 2xx status
+  const { id } = await created.json();
+
+  const read = await request.get(`/api/expenses/${id}`);
+  expect(await read.json()).toMatchObject({ amount: 50, currency: 'USD' });
+});</code></pre></div>
+  <h3>Mocking: control what the page receives</h3>
+  <p><code>page.route()</code> intercepts the browser's network calls. Use it to test screens against error responses, empty lists or slow services that are hard to produce on a real tenant.</p>
+<div class="code"><pre><code>// answer with fake data
+await page.route('**/api/expenses', route =&gt;
+  route.fulfill({ json: [] }));                        // test the "no expenses" screen
+
+// simulate a server error
+await page.route('**/api/save', route =&gt; route.fulfill({ status: 500 }));
+
+// change part of a real response
+await page.route('**/api/profile', async route =&gt; {
+  const response = await route.fetch();
+  const body = await response.json();
+  await route.fulfill({ response, json: { ...body, role: 'Manager' } });
+});
+
+// block heavy third-party calls
+await page.route('**/*.{png,jpg}', route =&gt; route.abort());</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>API first, UI second</h3><p>Set up data with API calls and keep the UI test for the part a user actually does. A test that creates a worker through five screens before testing a sixth is slow and fragile.</p></div>
+    <div class="card"><h3>Validate the shape</h3><p>Check more than the status code: required fields, types and values. A JSON schema validator such as AJV checks the whole response in one line.</p></div>
+    <div class="card"><h3>Mock with care</h3><p>A mocked test proves the screen handles a response, not that the server sends it. Keep at least one end-to-end test without mocks for each important flow.</p></div>
+  </div>
+<p class="note">Coming from UiPath: the <code>request</code> fixture is the HTTP Request activity, with assertions built in.</p>
+</div></section>
+
+<section id="tags"><div class="wrap">
+  <h2>Tags, annotations and retries</h2>
+  <h3>Tags: choose which tests run</h3>
+<div class="code"><pre><code>test('approve expense report', { tag: ['@smoke', '@expenses'] }, async ({ page }) =&gt; { /* ... */ });
+
+test.describe('security roles', { tag: '@security' }, () =&gt; { /* every test inherits the tag */ });</code></pre></div>
+  <p>Then run <code>npx playwright test --grep @smoke</code>, leave tags out with <code>--grep-invert @slow</code>, or match either of two with <code>--grep "@smoke|@security"</code>. Tags show in the HTML report and can be filtered there.</p>
+  <h3>Annotations: mark a test's status</h3>
+  <table class="stack">
+    <thead><tr><th>Call</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>test.skip(condition, 'reason')</code></td><td>Don't run, for example on one browser or environment</td></tr>
+      <tr><td><code>test.fixme()</code></td><td>Known broken; don't run until it's fixed</td></tr>
+      <tr><td><code>test.fail()</code></td><td>Expected to fail (a known bug). Playwright reports it if it suddenly passes.</td></tr>
+      <tr><td><code>test.slow()</code></td><td>Triple this test's timeout</td></tr>
+      <tr><td><code>{ annotation: { type: 'issue', description: 'JIRA-123' } }</code></td><td>Link the test to a ticket in the report</td></tr>
+    </tbody>
+  </table>
+  <h3>Retries: handle flaky tests honestly</h3>
+<div class="code"><pre><code>// playwright.config.ts
+retries: process.env.CI ? 2 : 0,</code></pre></div>
+  <p>A test that fails and then passes on retry is marked <b>flaky</b> in the report, not passed. Treat flaky as a bug to fix: usually a missing wait, shared data or a slow environment. Retries hide those problems if nobody reads the flaky list.</p>
+<p class="note">Coming from UiPath: tags replace separate "smoke" and "regression" packages, and retries replace a Retry Scope around the whole test.</p>
+</div></section>
+
+<section id="reports" class="plane"><div class="wrap">
+  <h2>Reports, traces and evidence</h2>
+  <p>Every run can leave evidence: a report for people, files for CI, and screenshots, videos and traces for the failures. Choose them in the config (for using the trace viewer, see <a href="#debug">Debug</a>):</p>
+<div class="code"><pre><code>// playwright.config.ts
+reporter: [
+  ['list'],                                         // progress in the terminal
+  ['html', { open: 'never' }],                      // playwright-report/index.html
+  ['junit', { outputFile: 'results/junit.xml' }],   // for CI dashboards and test tools
+],
+use: {
+  trace: 'on-first-retry',
+  screenshot: 'only-on-failure',
+  video: 'retain-on-failure',
+},</code></pre></div>
+  <h3>Make the report readable for non-developers</h3>
+<div class="code"><pre><code>test('manager approves expense', async ({ page }, testInfo) =&gt; {
+  await test.step('Open the expense report', async () =&gt; { /* ... */ });
+  await test.step('Approve it', async () =&gt; { /* ... */ });
+
+  // attach evidence for auditors or the security team
+  await testInfo.attach('approval screen', { body: await page.screenshot(), contentType: 'image/png' });
+});</code></pre></div>
+  <div class="cols">
+    <div class="card"><h3>Built-in reporters</h3><p><code>list</code>, <code>line</code>, <code>dot</code>, <code>html</code>, <code>json</code>, <code>junit</code>, <code>blob</code> (to merge reports from several CI machines) and <code>github</code> (annotations on pull requests).</p></div>
+    <div class="card"><h3>Third-party reporters</h3><p>Allure for rich history and trends; integrations for Xray, TestRail or Zephyr to update test cases; or a custom reporter that posts results to Teams or Slack.</p></div>
+    <div class="card"><h3>Steps are the story</h3><p>Name <code>test.step</code>s in business words. They become the outline of the report and of the trace, which a functional reviewer can follow without reading code.</p></div>
+  </div>
+<p class="note">Coming from UiPath: the HTML report and attachments replace custom Excel logs and screenshot folders, and traces go further than Orchestrator logs: they show the page at every step.</p>
+</div></section>
+
+<section id="envs"><div class="wrap">
+  <h2>Environments, config and secrets</h2>
+  <p>Keep anything that changes between environments or people out of the tests: URLs, user names, passwords and tokens. Locally they come from a <code>.env</code> file; in CI from the pipeline's secrets.</p>
+<div class="code"><pre><code>npm install -D dotenv</code></pre></div><div class="code"><pre><code># .env.test  (in .gitignore, never committed)
+BASE_URL=https://test-tenant.example.com
+APP_USER=qa.hr.partner
+APP_PASSWORD=...</code></pre></div><div class="code"><pre><code>// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+import dotenv from 'dotenv';
+
+// pick the file with TEST_ENV=test or TEST_ENV=staging (default: test)
+dotenv.config({ path: `.env.${process.env.TEST_ENV ?? 'test'}` });
+
+export default defineConfig({
+  use: { baseURL: process.env.BASE_URL },
+});</code></pre></div>
+  <p>Run against another environment with <code>TEST_ENV=staging npx playwright test</code> (in Windows PowerShell: <code>$env:TEST_ENV="staging"; npx playwright test</code>). In tests, read values with <code>process.env.APP_USER!</code>; the <code>!</code> tells TypeScript you're sure the value is set.</p>
+  <div class="cols">
+    <div class="card"><h3>Commit</h3><ul><li><code>.env.example</code> with every variable name and fake values</li><li>The config that reads the variables</li><li>Non-secret test data in JSON or CSV</li></ul></div>
+    <div class="card"><h3>Never commit</h3><ul><li><code>.env</code> files with real values</li><li><code>.auth/</code> login files</li><li>Tokens pasted into tests "just for now"</li></ul></div>
+    <div class="card"><h3>Fail fast</h3><p>Check required variables when the config loads and stop with a clear message if one is missing. It saves a run that fails 200 times with "undefined".</p></div>
+  </div>
+<p class="note">Coming from UiPath: the <code>.env</code> file and CI secrets replace Orchestrator Assets and Credential Assets.</p>
 </div></section>
 
 <section id="session" class="plane"><div class="wrap">
