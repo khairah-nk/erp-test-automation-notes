@@ -121,7 +121,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
+  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#evaluation">13 questions</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -247,7 +247,213 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
   </table>
 </div></section>
 
-<section id="strategy"><div class="wrap">
+<section id="evaluation"><div class="wrap">
+  <h2>Thirteen questions to decide between Playwright and UiPath</h2>
+  <p>These are the questions a team should be able to answer before choosing. The answers come from how the two tools work and from their documentation, <b>not from a trial on a Workday tenant</b>. Four of them (reliability, recording, repair time and setup time) can only be answered with your own measurements, so they come with a method and a <a href="#scorecard">scorecard</a> to fill in.</p>
+  <div class="verdict"><b>Short answer</b>Playwright is the stronger fit for browser and data checks run by an engineering team. UiPath is the stronger fit when non-engineers maintain the tests or the process leaves the browser. Both can sign in, keep secrets safe and be started from a button later.</div>
+  <table class="stack">
+    <thead><tr><th>Question</th><th>UiPath</th><th>Playwright</th><th>Edge</th></tr></thead>
+    <tbody>
+<tr><td><b>1. Workday screens</b></td><td>Strong, and also covers files and apps outside the browser</td><td>Strong on drop-downs, tables, popups and uploads inside the browser</td><td><span class="tag p">Playwright</span> slightly</td></tr>
+<tr><td><b>2. Sign-in and roles</b></td><td>Yes, with a test account that has no MFA</td><td>Yes, with the same condition; the saved login is reused</td><td><span class="tag t">Even</span></td></tr>
+<tr><td><b>3. Reliability</b></td><td>Depends on selectors and waits</td><td>Depends on locators and test data; auto-waiting helps</td><td><span class="tag t">Measure</span></td></tr>
+<tr><td><b>4. Data checks (REST)</b></td><td>Yes: HTTP Request plus DataTable comparison</td><td>Yes: request and comparison in the same test</td><td><span class="tag p">Playwright</span></td></tr>
+<tr><td><b>5. Compare environments</b></td><td>Build it: DataTables to an Excel sheet</td><td>Build it: about 25 lines, output as CSV or HTML</td><td><span class="tag t">Even</span></td></tr>
+<tr><td><b>6. Recording</b></td><td>Recorder produces a visual workflow</td><td>codegen produces code; needs tidying by an engineer</td><td><span class="tag t">Measure</span></td></tr>
+<tr><td><b>7. Survives changes</b></td><td>Fuzzy selectors and Healing Agent can carry a run through</td><td>Stops and shows the cause; one fix in the page object</td><td><span class="tag t">Measure</span></td></tr>
+<tr><td><b>8. Reports and evidence</b></td><td>Test Manager and Orchestrator suit business readers</td><td>HTML report with screenshots; readable if steps are named well</td><td><span class="tag u">UiPath</span> slightly</td></tr>
+<tr><td><b>9. Setup effort</b></td><td>Studio, robot, Orchestrator, licences</td><td>Node.js, one install command, a CI pipeline</td><td><span class="tag t">Measure</span></td></tr>
+<tr><td><b>10. Who maintains it</b></td><td>RPA developers; trained analysts for small changes</td><td>Someone who reads TypeScript; others can edit test data</td><td><span class="tag u">UiPath</span></td></tr>
+<tr><td><b>11. Cost</b></td><td>Licences plus developer time</td><td>No licence; engineer time plus CI minutes</td><td>Depends</td></tr>
+<tr><td><b>12. Secrets</b></td><td>Credential assets built in</td><td>CI secrets or a vault; traces need care</td><td><span class="tag t">Even</span></td></tr>
+<tr><td><b>13. Button in our app</b></td><td>Feasible: Orchestrator can start jobs by API</td><td>Feasible: the CI system can start runs by API</td><td><span class="tag t">Even</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>1. Can it handle Workday screens?</h3>
+  <p><b>Yes, both can.</b> The differences are in the details:</p>
+  <table class="stack">
+    <thead><tr><th>Screen element</th><th>Playwright</th><th>UiPath</th></tr></thead>
+    <tbody>
+      <tr><td>Drop-downs (prompts)</td><td>Workday prompts aren't standard HTML lists, so <code>selectOption()</code> doesn't work. Type, press Enter and pick the match, in one shared helper.</td><td>Type Into, then Click. Select Item has the same limit.</td></tr>
+      <tr><td>Tables</td><td>Find the row by its text, then act inside it. Long grids may load rows as you scroll: filter first, or check the data through a report.</td><td>Extract Table Data gives a DataTable. The same scrolling limit applies.</td></tr>
+      <tr><td>Popups</td><td>In-page dialogs and new tabs are both supported</td><td>Supported; each window needs its own selector scope</td></tr>
+      <tr><td>Uploads</td><td>Sets the file directly, without the operating system's file dialog</td><td>Works through the file dialog or an upload activity</td></tr>
+      <tr><td>Checking a downloaded PDF or Excel file</td><td>Downloads the file; reading it needs an extra library</td><td>Built-in PDF and Excel activities</td></tr>
+    </tbody>
+  </table>
+<div class="code"><pre><code>// Table: find the row by its content, then work inside that row
+const row = page.getByRole('row').filter({ hasText: 'Global HR' });
+await expect(row).toContainText('Active');
+await row.getByRole('button', { name: 'Related Actions' }).click();
+
+// Popup inside the page (most Workday popups)
+const dialog = page.getByRole('dialog');
+await dialog.getByRole('button', { name: 'OK' }).click();
+await expect(dialog).toBeHidden();
+
+// Popup that opens a new tab
+const popupPromise = page.waitForEvent('popup');
+await page.getByRole('link', { name: 'View document' }).click();
+const popup = await popupPromise;
+
+// Upload: no Windows file dialog involved
+await page.locator('input[type="file"]').setInputFiles('test-data/offer-letter.pdf');</code></pre></div>
+
+  <h3>2. Can it sign in and switch roles without help?</h3>
+  <p><b>Yes, on one condition:</b> the test account must be able to sign in without an MFA prompt, for example a dedicated account in a non-production tenant that your security team has approved. Neither tool should try to get around MFA. One account with proxy rights can then use <b>Start Proxy</b> to act as each role, so you don't need a password per role. The <a href="#ui">UI automation</a> section has the code.</p>
+  <ul>
+    <li>Use proxy in non-production tenants only, with rules on who may be proxied.</li>
+    <li>If only SSO with MFA is available, a person has to sign in again whenever the saved session expires. That rules out fully unattended runs.</li>
+    <li>Check who you are acting as before each test. A failed role switch can otherwise look like a passed access test.</li>
+  </ul>
+
+  <h3>3. Out of 10 runs, how many pass without a false failure?</h3>
+  <p><b>Not known until you measure it.</b> A false failure is a red result when Workday was working correctly. Run the same unchanged tests with retries switched off, so nothing is hidden:</p>
+<div class="code"><pre><code>npx playwright test --grep @pilot --repeat-each=10 --retries=0</code></pre></div>
+  <p>Sort each failure into product defect, test problem or environment problem, and count only the last two as false. Do the same in UiPath with its retries turned off. Ten runs is a small sample: a test that falsely fails 1 time in 10 still has about a 35% chance of passing all ten. Use 30 or more runs, spread over several days, before relying on the number.</p>
+
+  <h3>4. Can it fetch Workday data and compare it with a known good result?</h3>
+  <p><b>Yes, both can; Playwright needs fewer parts.</b> It calls the REST API or a custom report (RaaS) and compares the answer in the same test, without a browser. Two rules make this work:</p>
+  <ul>
+    <li><b>Leave out what always changes</b>, such as timestamps and generated IDs, and match rows by a stable key instead of their order.</li>
+    <li><b>Have someone own the known good result.</b> A business owner approves changes to it. Use made-up or masked workers, never real employee data in Git.</li>
+  </ul>
+
+  <h3>5. Can it show what differs between two environments?</h3>
+  <p><b>Yes, but neither tool does it out of the box.</b> Run the same report on both tenants and list the differences by row and field. Playwright's own failure message is written for developers, so attach a table that opens in Excel. The same function answers question 4: compare against the approved file instead of a second tenant.</p>
+<div class="code"><pre><code>// src/utils/diff-rows.ts
+type Row = Record&lt;string, string&gt;;
+type Diff = { id: string; field: string; left: string; right: string };
+
+export function diffRows(a: Row[], b: Row[], key: string, ignore: string[] = []): Diff[] {
+  const left = new Map(a.map(r =&gt; [r[key], r]));
+  const right = new Map(b.map(r =&gt; [r[key], r]));
+  const out: Diff[] = [];
+  for (const id of new Set([...left.keys(), ...right.keys()])) {
+    const l = left.get(id), r = right.get(id);
+    if (!l || !r) {
+      out.push({ id, field: '(whole row)', left: l ? 'present' : 'missing', right: r ? 'present' : 'missing' });
+      continue;
+    }
+    for (const field of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      if (!ignore.includes(field) &amp;&amp; l[field] !== r[field]) {
+        out.push({ id, field, left: l[field] ?? '', right: r[field] ?? '' });
+      }
+    }
+  }
+  return out;
+}</code></pre></div>
+<div class="code"><pre><code>// tests/regression/compare-tenants.api.spec.ts
+// sandboxRows and previewRows come from the same RaaS report, one call per tenant
+const diffs = diffRows(sandboxRows, previewRows, 'Employee_ID', ['Last_Updated']);
+
+const csv = ['id,field,sandbox,preview',
+  ...diffs.map(d =&gt; [d.id, d.field, d.left, d.right].map(v =&gt; JSON.stringify(v)).join(','))].join('\n');
+await testInfo.attach('differences.csv', { body: csv, contentType: 'text/csv' });
+
+expect(diffs, `${diffs.length} differences, see differences.csv`).toHaveLength(0);</code></pre></div>
+  <table>
+    <thead><tr><th>id</th><th>field</th><th>sandbox</th><th>preview</th></tr></thead>
+    <tbody>
+      <tr><td>21001</td><td>Job_Profile</td><td>HR Analyst</td><td>HR Analyst II</td></tr>
+      <tr><td>21044</td><td>(whole row)</td><td>present</td><td>missing</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Example output with made-up data. Tenants refreshed on different dates differ for harmless reasons, so compare configuration and access first, and worker data only when both copies are from the same date. Screenshots work poorly here, because a new release changes the look of many screens at once.</p>
+
+  <h3>6. How quickly does a recording become a usable test?</h3>
+  <p><b>Recording is quick in both tools; the clean-up is what takes time.</b> Playwright's <code>codegen</code> writes code as you click and can add simple checks. An engineer then has to replace fragile locators, move them into page objects, remove fixed data and add the business checks. UiPath's recorder gives a visual workflow that needs the same kind of clean-up. Time both parts separately, and stop the clock only when the test passes three times in a row with new data.</p>
+
+  <h3>7. When a screen changes, how long is the fix?</h3>
+  <p><b>Measure it on Preview, where real changes arrive first.</b> The two tools behave differently:</p>
+  <ul>
+    <li><b>UiPath</b> may carry on by itself, through fuzzy selectors or the Healing Agent (licensed usage). That saves the run, but someone should still review what it clicked.</li>
+    <li><b>Playwright</b> stops, and the trace shows the screen at the point of failure. If page objects are used, the fix is one line in one file. Its healer agent can suggest the fix for a person to review.</li>
+  </ul>
+  <p>Count from the failure to the next green run, including finding the cause and the review. See <a href="#tenants">Tenants and releases</a> for keeping both versions working during the release window.</p>
+
+  <h3>8. Can a business user understand the result?</h3>
+  <p><b>Yes in both, with some work in Playwright.</b> Its HTML report opens in a browser and shows each step with screenshots, but it reads like code unless steps are named in business words, such as "Manager approves the expense". Playwright takes screenshots only of failures if you set <code>only-on-failure</code>; choose <code>screenshot: 'on'</code> when passed tests also need evidence. UiPath Test Manager links results to requirements and suits auditors better without extra work. See <a href="#reporting">Reports and alerts</a>.</p>
+
+  <h3>9. How long until the first test works?</h3>
+  <p><b>Measure two moments, not one:</b> the first passing test on a laptop, and the first passing unattended run in CI or Orchestrator. Installing Playwright is one command, so the first moment comes early. The second usually depends on things outside the tool: a test account without MFA, network access from the CI machine to the tenant, an API client and security approval. Request those first. UiPath needs the same approvals plus licences and a robot, unless your company already runs it.</p>
+
+  <h3>10. Who can maintain it?</h3>
+  <table class="stack">
+    <thead><tr><th>Change</th><th>Playwright</th><th>UiPath</th></tr></thead>
+    <tbody>
+      <tr><td>Test data, expected access, known good results</td><td>Business or security analyst, in Excel</td><td>Business or security analyst, in Excel</td></tr>
+      <tr><td>A renamed button or field</td><td>Someone comfortable with basic TypeScript and Git</td><td>RPA developer or trained analyst</td></tr>
+      <tr><td>A new test or a changed process</td><td>Test engineer</td><td>RPA developer</td></tr>
+      <tr><td>Framework, pipeline, sign-in</td><td>Test engineer</td><td>Senior RPA developer and Orchestrator administrator</td></tr>
+    </tbody>
+  </table>
+  <p>Playwright does need an engineer. Plan for at least two people who can fix the suite, so a release doesn't depend on one person being available.</p>
+
+  <h3>11. What does it cost?</h3>
+  <p><b>Playwright moves the cost from licences to engineer time; it doesn't remove it.</b> Playwright is free and open source. UiPath doesn't publish Standard or Enterprise prices, so use your own contract or a quote. Compare a full year:</p>
+<div class="code"><pre><code>UiPath     = licences + robot machines + (build hours + repair hours) × hourly rate
+Playwright = CI minutes + training     + (build hours + repair hours) × hourly rate</code></pre></div>
+  <p>Two things swing the result. If the company already pays for UiPath with spare capacity, the extra licence cost may be close to zero. If the team has no TypeScript skills, training and slower first months belong in the Playwright column. Use the repair hours measured in question 7, because they repeat with every release.</p>
+
+  <h3>12. Are passwords and keys kept out of code and logs?</h3>
+  <p><b>They can be in both, but Playwright needs you to set it up.</b> UiPath has credential assets in Orchestrator. Playwright reads secrets from the CI system or a vault. In both, a careless log line can still leak one. Check these four points for Playwright:</p>
+  <ul>
+    <li>No secrets in Git: <code>.env</code> and <code>.auth/</code> are ignored, and secret scanning is on.</li>
+    <li>Tracing, video and screenshots are off during sign-in, because traces record what was typed.</li>
+    <li>API tests that send a token have their traces treated as confidential, because request headers are recorded.</li>
+    <li>Reports have limited access and an expiry date: screenshots can show personal data.</li>
+  </ul>
+  <p>To test it, use a dummy password with a unique value, run the suite, then search the logs, reports and unzipped traces for that value. More detail is in <a href="#credentials">Credentials</a>.</p>
+
+  <h3>13. Could a button in our app start it later? (assessment only)</h3>
+  <p><b>Yes, this is feasible with both tools, and nothing needs to be built now.</b> The app wouldn't run the tests itself. Its server would ask the CI system, or Orchestrator for UiPath, to start a run and later show the result.</p>
+  <figure>
+    <svg viewBox="0 0 900 200" role="img" aria-label="Possible future flow: a button in the app calls the app's server, which checks permission and holds the token, then calls the CI or Orchestrator API, which runs the tests; the result link returns to the app" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r16"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="37"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r16)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="20" y="30" width="180" height="80" rx="8" fill="#ffec99"/><rect x="250" y="30" width="180" height="80" rx="8" fill="#a5d8ff"/>
+        <rect x="480" y="30" width="180" height="80" rx="8" fill="#a5d8ff"/><rect x="710" y="30" width="170" height="80" rx="8" fill="#b2f2bb"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="110" y="64" font-weight="700">Button in the app</text><text x="110" y="88" font-size="13">pick tenant and suite</text>
+        <text x="340" y="64" font-weight="700">App server</text><text x="340" y="88" font-size="13">permission, token, log</text>
+        <text x="570" y="64" font-weight="700">CI or Orchestrator</text><text x="570" y="88" font-size="13">starts the run by API</text>
+        <text x="795" y="64" font-weight="700">Test run</text><text x="795" y="88" font-size="13">against the tenant</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a16)"><path d="M204 70 L246 70"/><path d="M434 70 L476 70"/><path d="M664 70 L706 70"/><path d="M795 116 L795 150 L110 150 L110 116"/></g>
+      <text x="450" y="176" fill="currentColor" text-anchor="middle" font-size="13">status and report link come back to the app</text>
+    </svg>
+    <figcaption>The access token stays on the server and is never sent to the user's browser.</figcaption>
+  </figure>
+  <div class="cols">
+    <div class="card"><h3>What makes it possible</h3><p>GitHub Actions can start a workflow through its REST API, with up to 10 inputs in the documentation checked. Other CI systems and Orchestrator offer similar calls.</p></div>
+    <div class="card"><h3>What to decide first</h3><ul><li>Who may press it, and for which tenants</li><li>One run at a time per tenant, so runs don't collide</li><li>How users see progress: a run takes minutes, not seconds</li></ul></div>
+    <div class="card"><h3>What to do now</h3><p>Keep tenant and suite as pipeline inputs, with fixed lists of allowed values. The pipeline's own Run button (<a href="#selfservice">Self-service runs</a>) covers the need until then.</p></div>
+  </div>
+
+  <h3 id="scorecard">Scorecard for a fair trial</h3>
+  <p>Build the same five scenarios in both tools on the same tenant: one prompt-heavy form, one table check, one upload, one role check through proxy and one report comparison. Agree the targets before starting. If the builders know one tool much better than the other, write that next to the results.</p>
+  <table class="stack">
+    <thead><tr><th>Measure</th><th>How</th><th>UiPath</th><th>Playwright</th></tr></thead>
+    <tbody>
+      <tr><td><b>3. Reliability</b></td><td>False failures ÷ total runs, retries off</td><td>___ of ___</td><td>___ of ___</td></tr>
+      <tr><td><b>6. Recording</b></td><td>Minutes to record, then minutes to a usable test</td><td>___ + ___</td><td>___ + ___</td></tr>
+      <tr><td><b>7. Repair</b></td><td>Failure to next green run, median of at least five real or simulated changes</td><td>___</td><td>___</td></tr>
+      <tr><td><b>9. Setup</b></td><td>Hours to first local pass, then to first unattended pass, with waiting time for approvals listed apart</td><td>___ / ___</td><td>___ / ___</td></tr>
+      <tr><td><b>8. Report</b></td><td>Show one failed run to three business users: can they say what failed, without help?</td><td>___ of 3</td><td>___ of 3</td></tr>
+      <tr><td><b>12. Secrets</b></td><td>Dummy password found in logs, reports or traces?</td><td>___</td><td>___</td></tr>
+      <tr><td><b>11. Cost</b></td><td>First-year total from the formula above</td><td>___</td><td>___</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Sources: <a href="https://playwright.dev/docs/intro">Playwright documentation</a>, <a href="https://www.uipath.com/pricing">UiPath plans and pricing</a>, <a href="https://docs.uipath.com/test-cloud/automation-cloud/latest/admin-guide/unified-pricing-licensing-plan-framework">UiPath Test Cloud licensing</a>, <a href="https://docs.github.com/en/rest/actions/workflows">GitHub workflow API</a>. Checked December 2026.</p>
+</div></section>
+
+<section id="strategy" class="plane"><div class="wrap">
   <h2>Test Workday from the bottom up: APIs first, screens last</h2>
   <p>Most UiPath Workday suites are all UI: log in, click, type, check. That is the slowest and most brittle layer. Playwright lets you push most checks down to the API and report layer, where a run takes seconds and isn't affected by UI changes in a release.</p>
   <figure>
@@ -279,7 +485,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
   </figure>
 </div></section>
 
-<section id="api" class="plane"><div class="wrap">
+<section id="api"><div class="wrap">
   <h2>API testing: the biggest gain over UiPath</h2>
   <p>UiPath can call Workday through the HTTP Request activity, the Workday activities package or Integration Service connectors. That works, but assertions, schema checks and parallel data-driven runs are awkward to build in a workflow designer. Playwright's <code>request</code> fixture is a full HTTP client inside the test runner, with the same <code>expect</code>, retries, tags and reports as your UI tests.</p>
   <div class="cols">
@@ -341,7 +547,7 @@ test('worker lookup returns the seeded test worker @api', async ({ wd }) =&gt; {
   <p class="note">Hosts, tenant names and report owners come from your tenant's "View API Clients" and report web-service URLs. Endpoint versions differ by tenant, so check yours before relying on these paths.</p>
 </div></section>
 
-<section id="security"><div class="wrap">
+<section id="security" class="plane"><div class="wrap">
   <h2>Security access testing: turn the access matrix into tests</h2>
   <p>Workday security is security groups, domains and business-process policies. A release or configuration change can quietly grant or remove access. Testing it by proxying as each user and clicking around doesn't scale. Turn your expected-access matrix into data, generate one test per row, and check each row two ways.</p>
   <figure>
@@ -401,7 +607,7 @@ for (const row of matrix) {
   </div>
 </div></section>
 
-<section id="ui" class="plane"><div class="wrap">
+<section id="ui"><div class="wrap">
   <h2>UI automation: Workday's <code>data-automation-id</code> is your selector</h2>
   <p>Workday renders most controls with a <code>data-automation-id</code> attribute that stays fairly stable across releases. In UiPath you probably already lean on it in selectors. In Playwright, set it as the test ID attribute once, and <code>getByTestId()</code> reads cleanly everywhere. Combine it with role-based locators (<code>getByRole('button', {name: 'Submit'})</code>) and you rarely need XPath.</p>
   <h3>Config: one place for tenants, auth, retries and reports</h3>
@@ -486,7 +692,7 @@ export class WorkdayShell {
   </div>
 </div></section>
 
-<section id="selectors"><div class="wrap">
+<section id="selectors" class="plane"><div class="wrap">
   <h2>Selectors on dynamic ERP screens: Playwright is stricter, UiPath is more forgiving</h2>
   <p>Workday and Salesforce generate their pages at run time. IDs change between sessions, the same button can exist twice in the page, lists load as you scroll, and Salesforce Lightning hides components inside shadow DOM. Both tools can cope, but they handle uncertainty in opposite ways, and that decides which is better where.</p>
   <figure>
@@ -678,7 +884,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <p>A good habit in both tools: when a selector breaks in a release, don't just patch it. Move it one rung up the ladder, so it doesn't break again next release.</p>
 </div></section>
 
-<section id="regression" class="plane"><div class="wrap">
+<section id="regression"><div class="wrap">
   <h2>Regression: tag everything, run the right slice at the right time</h2>
   <p>In UiPath you'd build separate test sets in Test Manager. In Playwright, tags in test titles do the job, and CI chooses which slice to run.</p>
   <table class="stack">
@@ -703,7 +909,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <ul><li>Seed data with known IDs (<code>QA_Seed_Worker_01</code>) through EIB or the API after each tenant refresh, rather than depending on whatever production data was copied.</li><li>Generate unique values for anything a test creates (<code>`QA-${Date.now()}`</code>) so parallel workers don't collide.</li><li>Use API calls to set up and clean up (create a worker by API, then test the change-job journey in the UI). This is the biggest speed-up over all-UI UiPath flows.</li></ul>
 </div></section>
 
-<section id="reliability"><div class="wrap">
+<section id="reliability" class="plane"><div class="wrap">
   <h2>Flaky tests: find the cause, don't hide it with retries</h2>
   <p>In UiPath, a Retry Scope that eventually passes counts as a success. In a test suite, a test that passes only on its second try is a warning. Either the test is unreliable or Workday is, and you need to know which. Retries in CI are there so you can diagnose the problem, not so you can forget it: Playwright reports such tests as "flaky", and every flaky test needs an owner and a fix.</p>
   <figure>
@@ -752,7 +958,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   </div>
 </div></section>
 
-<section id="structure" class="plane"><div class="wrap">
+<section id="structure"><div class="wrap">
   <h2>Project structure: one repo, three kinds of owner</h2>
   <p>A UiPath project mixes everything in one Studio project. In a Playwright repo, each folder has a clear owner. The security team only touches the Excel file in <code>test-data/</code>. QA engineers own the code. Whoever runs your CI owns the pipelines and the reporter. That split is what makes self-service safe.</p>
   <figure>
@@ -861,7 +1067,7 @@ test('HR Partner hires into own supervisory org @regression @hire', async ({ she
   <p class="note">npm runs <code>pretest:security</code> automatically before <code>test:security</code>, so the Excel file is always converted and checked first.</p>
 </div></section>
 
-<section id="tenants"><div class="wrap">
+<section id="tenants" class="plane"><div class="wrap">
   <h2>One suite, several tenants on different releases</h2>
   <p>Workday upgrades tenants at different times. The <b>Preview</b> tenant gets each feature release about five weeks before production. <b>Sandbox</b> is usually a weekly copy of production, so it stays on production's release until the upgrade weekend. Implementation tenants follow their own schedule. During that window the same screen can look different from one tenant to another: a renamed button, a new field, a step that moved. The goal is <b>one suite and one main branch</b> that passes on every tenant, with the differences kept in one small, temporary place.</p>
   <p class="note">Check your own tenants' dates in Workday Community: names and refresh schedules vary between customers, and some organisations call the early tenant "Sandbox Preview". The design below works whichever tenants get the release first.</p>
@@ -1074,7 +1280,7 @@ await submit.click();</code></pre></div>
   </ol>
 </div></section>
 
-<section id="selfservice" class="plane"><div class="wrap">
+<section id="selfservice"><div class="wrap">
   <h2>Let the security team run it themselves, with one button</h2>
   <p>The security team shouldn't install Node or open VS Code. Give them the same experience as an unattended UiPath process started from Orchestrator: update a spreadsheet, press Run, read the results in Teams and Excel. The pipeline does everything in between.</p>
   <figure>
@@ -1174,7 +1380,7 @@ jobs:
   </div>
 </div></section>
 
-<section id="credentials"><div class="wrap">
+<section id="credentials" class="plane"><div class="wrap">
   <h2>Credentials: in a vault, injected at run time, never in files</h2>
   <p>In UiPath you keep passwords in Orchestrator Credential assets. The Playwright equivalent is your company's secret vault, linked to the CI environment, which hands secrets to the test process as environment variables for the length of one run. Test code reads them by name and never sees where they're stored.</p>
   <figure>
@@ -1241,7 +1447,7 @@ TEAMS_WEBHOOK_URL=</code></pre></div>
   </div>
 </div></section>
 
-<section id="session" class="plane"><div class="wrap">
+<section id="session"><div class="wrap">
   <h2>Starting tests already logged in</h2>
   <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
   <table class="stack">
@@ -1292,7 +1498,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </div>
 </div></section>
 
-<section id="excel"><div class="wrap">
+<section id="excel" class="plane"><div class="wrap">
   <h2>Reading Excel: convert and check it before the tests start</h2>
   <p>In UiPath, Read Range drops a sheet straight into a DataTable. In Playwright, read the workbook in a small script that runs first (<code>pretest:security</code>), checks every row, and writes JSON for the tests. Bad data then fails in seconds with a row number the analyst understands. It also avoids a technical limit: Playwright collects tests before running anything, so it can't wait for an Excel file to load while it builds the test list.</p>
   <h3>The sheet the security team maintains</h3>
@@ -1352,7 +1558,7 @@ main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pr
   </div>
 </div></section>
 
-<section id="reporting" class="plane"><div class="wrap">
+<section id="reporting"><div class="wrap">
   <h2>Reports and notifications: give each audience its own view</h2>
   <p>UiPath gives you Orchestrator logs and Test Manager. Playwright gives you reporters: plugins that receive every result. Use the built-in ones for engineers, and write one small custom reporter that produces what the security team and release managers actually read: an Excel file and a Teams message.</p>
   <table class="stack">
@@ -1440,7 +1646,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="typescript"><div class="wrap">
+<section id="typescript" class="plane"><div class="wrap">
   <h2>TypeScript, translated from what you already write</h2>
   <p>You know variables, arguments, control flow, exceptions and data tables from VB.NET or C# in UiPath. TypeScript is mostly new syntax for the same ideas. The one truly new concept is <b>async/await</b>: every browser and API action returns a promise. Forget an <code>await</code>, and the next line runs before the click finishes. That is the most common cause of flaky tests for newcomers.</p>
   <table class="stack">
@@ -1468,7 +1674,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="migrate" class="plane"><div class="wrap">
+<section id="migrate"><div class="wrap">
   <h2>Migration: sort the 100 bots before you rewrite any</h2>
   <p>Your existing automations are working assets. Triage each one with three questions, migrate the ones with the highest payoff first, and let UiPath keep the work it's best at.</p>
   <figure>
@@ -1508,7 +1714,7 @@ export default class WorkdayReporter implements Reporter {
   </ol>
 </div></section>
 
-<section id="roadmap"><div class="wrap">
+<section id="roadmap" class="plane"><div class="wrap">
   <h2>A 12-week roadmap for an experienced UiPath developer</h2>
   <p>With ten years of automation logic behind you, the hard part is tooling and syntax, not thinking. Two weeks per stage, an hour or two a day, built around a real Workday sandbox project.</p>
   <figure>
@@ -1546,7 +1752,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Worth adding once you're comfortable: ESLint with <code>eslint-plugin-playwright</code> (it catches missing <code>await</code>), Zod for API response schemas, Allure for richer reports, and the ISTQB Test Automation Engineer syllabus to frame what you've learned.</p>
 </div></section>
 
-<section id="interview" class="plane"><div class="wrap">
+<section id="interview"><div class="wrap">
   <h2>Explaining your framework in a senior SDET interview</h2>
   <p>"Walk me through your Playwright framework" is the question senior SDET interviews hinge on. The interviewer wants design reasons and trade-offs, not a list of tools. Give a two-to-three-minute overview in a fixed order, then let them choose where to dig in. Your UiPath years are an asset here: you've already made most of these design decisions once, in a different medium.</p>
   <figure>
@@ -1610,7 +1816,7 @@ export default class WorkdayReporter implements Reporter {
   <p class="note">Interview structure adapted from the "Explain Your Playwright Framework" senior SDET guide (Naagi Automation Labs), rewritten for a Workday framework and a UiPath background.</p>
 </div></section>
 
-<section id="limits"><div class="wrap">
+<section id="limits" class="plane"><div class="wrap">
   <h2>Where Playwright stops: limitations to plan around</h2>
   <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
   <table class="stack">
@@ -1629,7 +1835,7 @@ export default class WorkdayReporter implements Reporter {
   </table>
 </div></section>
 
-<section id="pitfalls" class="plane"><div class="wrap">
+<section id="pitfalls"><div class="wrap">
   <h2>Pitfalls specific to Workday</h2>
   <table class="stack">
     <thead><tr><th>Pitfall</th><th>What happens</th><th>Do this</th></tr></thead>
@@ -1646,7 +1852,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Commercial Workday-specific testing tools exist as well, such as Kainos Smart and Workday's own testing offerings. They're worth comparing if your organisation wants a vendor-supported product rather than a code framework you maintain yourself.</p>
 </div></section>
 
-<section id="sources"><div class="wrap">
+<section id="sources" class="plane"><div class="wrap">
   <h2>Sources and where to verify</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Playwright documentation</a>: <a href="https://playwright.dev/docs/locators">locators</a>, <a href="https://playwright.dev/docs/api-testing">API testing</a>, <a href="https://playwright.dev/docs/auth">authentication</a>, <a href="https://playwright.dev/docs/test-sharding">sharding</a>, <a href="https://playwright.dev/docs/trace-viewer">trace viewer</a>, <a href="https://playwright.dev/docs/test-agents">test agents</a>, <a href="https://playwright.dev/docs/test-fixtures">fixtures</a>, <a href="https://playwright.dev/docs/pom">page object models</a>, <a href="https://playwright.dev/docs/test-configuration">configuration</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/browser-contexts">browser contexts</a></li>
