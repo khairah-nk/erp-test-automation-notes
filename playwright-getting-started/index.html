@@ -117,7 +117,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#session">Logged-in sessions</a><a href="#limits">Limitations</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
+  <a href="#path">How to use</a><a href="#install">Install</a><a href="#create">Create a project</a><a href="#run">Run tests</a><a href="#anatomy">Anatomy of a test</a><a href="#first">Your first tests</a><a href="#fixtures">Fixtures</a><a href="#practice">Practice plan</a><a href="#codegen">Record with codegen</a><a href="#debug">Debug</a><a href="#errors">Common errors</a><a href="#session">Logged-in sessions</a><a href="#limits">Limitations</a><a href="#ci">GitHub Actions</a><a href="#habits">Habits</a><a href="#cheatsheet">Cheat sheet</a><a href="#examples">Workday examples</a><a href="#showcase">Enterprise framework</a><a href="#next">30-day plan</a>
 </div></nav>
 
 <main>
@@ -355,7 +355,84 @@ npx playwright test tests/todo.spec.ts:7      # the test on line 7</code></pre><
   <p class="note">JSONPlaceholder pretends to save: the create call returns 201 but nothing is stored. That's fine for practice. Exercise: make one assertion fail on purpose, then read the error and the report. Learning to read failures is half the job.</p>
 </div></section>
 
-<section id="practice"><div class="wrap">
+<section id="fixtures"><div class="wrap">
+  <h2>Fixtures: setup and cleanup, asked for by name</h2>
+  <p>A <b>fixture</b> is everything a test needs ready before it starts, together with the cleanup after it ends. The test asks for what it needs by name, and Playwright prepares it. Without fixtures every test repeats the same lines: open the browser, log in, create test data, then delete the data and close the browser.</p>
+  <figure>
+    <svg viewBox="0 0 900 200" role="img" aria-label="A fixture's life: setup code runs, then use() hands the value to the test, then cleanup runs whether the test passed or failed" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r7"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="21"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <rect x="20" y="40" width="240" height="110" rx="10" fill="#d0ebff" stroke="#1e1e1e" stroke-width="2" filter="url(#r7)"/>
+      <rect x="330" y="40" width="240" height="110" rx="10" fill="#fff3bf" stroke="#1e1e1e" stroke-width="2" filter="url(#r7)"/>
+      <rect x="640" y="40" width="240" height="110" rx="10" fill="#d3f9d8" stroke="#1e1e1e" stroke-width="2" filter="url(#r7)"/>
+      <g fill="#1e1e1e">
+        <text x="40" y="72" font-weight="700">1 · Setup</text><text x="40" y="98" font-size="13">code before use()</text><text x="40" y="120" font-size="13">log in, create test data,</text><text x="40" y="140" font-size="13">build a page object</text>
+        <text x="350" y="72" font-weight="700">2 · await use(value)</text><text x="350" y="98" font-size="13">the test runs here and</text><text x="350" y="120" font-size="13">receives the value as</text><text x="350" y="140" font-size="13">{ expenseReport }</text>
+        <text x="660" y="72" font-weight="700">3 · Cleanup</text><text x="660" y="98" font-size="13">code after use()</text><text x="660" y="120" font-size="13">delete data, log out</text><text x="660" y="140" font-size="13">runs on pass AND fail</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a7)"><path d="M264 95 L326 95"/><path d="M574 95 L636 95"/></g>
+      <text x="20" y="185" fill="currentColor" font-size="14">You've already used one: { page } is a built-in fixture that opens a fresh tab and closes it after the test.</text>
+    </svg>
+    <figcaption>Everything before <code>use()</code> is setup, everything after it is cleanup.</figcaption>
+  </figure>
+<p class="note">Coming from UiPath: a fixture is close to the Init and End states of REFramework, or a shared "Open app and log in" workflow. The differences: a fixture runs only for the tests that ask for it, and its cleanup always runs, even when the test fails.</p>
+
+  <h3>Built-in fixtures</h3>
+  <p><code>page</code> (a fresh tab), <code>context</code> (an isolated browser session), <code>browser</code>, <code>request</code> (an API client that shares the config's <code>baseURL</code>) and <code>browserName</code>. When you write <code>async ({ page }) =&gt;</code>, you are asking for the <code>page</code> fixture.</p>
+
+  <h3>Your own fixture</h3>
+  <p>Extend <code>test</code> once in a <code>fixtures.ts</code> file, then import <code>test</code> from there instead of from <code>@playwright/test</code>:</p>
+  <div class="code"><pre><code>// fixtures.ts
+import { test as base } from '@playwright/test';
+
+export const test = base.extend&lt;{ expenseReport: string }&gt;({
+  expenseReport: async ({ request }, use) =&gt; {
+    // setup: runs before the test
+    const res = await request.post('/api/expenses', { data: { amount: 50 } });
+    const id = (await res.json()).id;
+
+    await use(id);            // the test runs here and receives the id
+
+    // cleanup: runs after the test, pass or fail
+    await request.delete(`/api/expenses/${id}`);
+  },
+});
+export { expect } from '@playwright/test';</code></pre></div>
+  <div class="code"><pre><code>// expenses.spec.ts
+import { test, expect } from './fixtures';
+
+test('manager approves the report', async ({ page, expenseReport }) =&gt; {
+  await page.goto(`/expenses/${expenseReport}`);
+  await page.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Approved')).toBeVisible();
+});</code></pre></div>
+  <p>A fixture runs only when a test asks for it. A test that doesn't mention <code>expenseReport</code> never creates one.</p>
+
+  <h3>Test scope and worker scope</h3>
+  <table class="stack">
+    <thead><tr><th>Scope</th><th>Created</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td>Test (the default)</td><td>Fresh for every test</td><td>Pages, page objects, test data: anything a test may change</td></tr>
+      <tr><td>Worker: <code>{ scope: 'worker' }</code></td><td>Once per worker process, shared by its tests</td><td>Expensive, read-only setup such as an API token or a database connection</td></tr>
+    </tbody>
+  </table>
+  <div class="code"><pre><code>export const test = base.extend&lt;{}, { apiToken: string }&gt;({
+  apiToken: [async ({}, use) =&gt; {
+    const token = await getToken(process.env.API_USER!, process.env.API_PASSWORD!);
+    await use(token);
+  }, { scope: 'worker' }],
+});</code></pre></div>
+
+  <div class="cols">
+    <div class="card"><h3>Common fixtures in an ERP suite</h3><ul><li>A logged-in page per role (<code>hrPage</code>, <code>managerPage</code>), built from saved login files</li><li>Page objects, so tests receive a ready <code>LoginPage</code></li><li>Test data that cleans itself up</li><li>An API client with its token</li><li>Helpers such as a self-healing <code>heal()</code> function</li></ul></div>
+    <div class="card"><h3>Good habits</h3><ul><li>Keep one <code>fixtures.ts</code> and import <code>test</code> from it everywhere</li><li>Put cleanup after <code>use()</code>, never at the end of the test, where a failure would skip it</li><li>Fixtures can use other fixtures: <code>async ({ page, apiToken }, use)</code></li><li>Keep assertions in the test, not in fixtures</li></ul></div>
+    <div class="card"><h3>Fixtures or hooks?</h3><p><code>beforeEach</code> and <code>afterEach</code> also run setup and cleanup, but for every test in the file, and they share values through variables. Fixtures are opt-in per test, typed, and reusable across files. Prefer fixtures once a setup is used in more than one file.</p></div>
+  </div>
+</div></section>
+
+<section id="practice" class="plane"><div class="wrap">
   <h2>Practice plan: the class exercises, then seven days</h2>
   <p>Two public practice sites cover almost every beginner skill. <a href="https://www.saucedemo.com">Sauce Demo</a> is a small shop with a login, product list and cart; the test user names and password are printed on its login page. <a href="https://the-internet.herokuapp.com">The Internet</a> is a collection of awkward page elements: checkboxes, dropdowns, slow-loading content and browser alerts. Put the exercises in one file, for example <code>tests/practice.spec.ts</code>, and run one at a time while learning.</p>
   <h3>Class exercises on Sauce Demo</h3>
@@ -428,7 +505,7 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
   </div>
 </div></section>
 
-<section id="codegen" class="plane"><div class="wrap">
+<section id="codegen"><div class="wrap">
   <h2>Record with codegen, then clean up what it writes</h2>
   <p>codegen is Playwright's recorder. It opens a browser and an inspector window, and turns every click and keystroke into code with the best locator it can find. It's the quickest way to learn which locator Playwright would choose.</p>
   <div class="code"><pre><code>npx playwright codegen https://demo.playwright.dev/todomvc</code></pre></div>
@@ -438,7 +515,7 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
   </div>
 </div></section>
 
-<section id="debug"><div class="wrap">
+<section id="debug" class="plane"><div class="wrap">
   <h2>Debug: the loop you'll run a hundred times</h2>
   <figure>
     <svg viewBox="0 0 900 270" role="img" aria-label="Debug loop: write or record, run, if it passes commit; if not, open the trace or UI mode, fix, and run again" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
@@ -484,7 +561,7 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
   <p class="note">Traces are recorded on the first retry by default (<code>trace: 'on-first-retry'</code>). While learning, set <code>trace: 'on'</code> in the config to always have one.</p>
 </div></section>
 
-<section id="errors" class="plane"><div class="wrap">
+<section id="errors"><div class="wrap">
   <h2>Common first-week errors and what they mean</h2>
   <table class="stack">
     <thead><tr><th>You see</th><th>What it means</th><th>Fix</th></tr></thead>
@@ -506,7 +583,7 @@ test('day 6: accepts a JavaScript alert', async ({ page }) =&gt; {
   <p>Add the lint rules from <code>eslint-plugin-playwright</code> early: they catch a missing <code>await</code> and other beginner mistakes as you type.</p>
 </div></section>
 
-<section id="session"><div class="wrap">
+<section id="session" class="plane"><div class="wrap">
   <h2>Starting tests already logged in</h2>
   <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
   <table class="stack">
@@ -557,7 +634,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </div>
 </div></section>
 
-<section id="limits" class="plane"><div class="wrap">
+<section id="limits"><div class="wrap">
   <h2>Where Playwright stops: limitations to plan around</h2>
   <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
   <table class="stack">
@@ -576,7 +653,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </table>
 </div></section>
 
-<section id="ci"><div class="wrap">
+<section id="ci" class="plane"><div class="wrap">
   <h2>Push to GitHub and watch CI run it</h2>
   <p>Because you answered "Yes" to the GitHub Actions question, the pipeline already exists in <code>.github/workflows/playwright.yml</code>. It installs everything, runs the tests on every push and keeps the HTML report.</p>
   <ol class="steps">
@@ -600,7 +677,7 @@ git push -u origin HEAD:main</code></pre></div></div>
   <p class="note">Keep secrets out of the repo from day one: <code>.env</code> files stay in <code>.gitignore</code>, and passwords go in the repo's Settings, then Secrets and variables, then Actions.</p>
 </div></section>
 
-<section id="habits" class="plane"><div class="wrap">
+<section id="habits"><div class="wrap">
   <h2>Six habits to build from the first test</h2>
   <div class="cols">
     <div class="card"><h3>1. Await everything</h3><p>Every action and every assertion on a page starts with <code>await</code>. This is the one new concept compared with UiPath, where activities always wait for each other.</p></div>
@@ -612,7 +689,7 @@ git push -u origin HEAD:main</code></pre></div></div>
   </div>
 </div></section>
 
-<section id="cheatsheet"><div class="wrap">
+<section id="cheatsheet" class="plane"><div class="wrap">
   <h2>Command cheat sheet</h2>
   <table class="stack">
     <thead><tr><th>Command</th><th>What it does</th></tr></thead>
@@ -635,7 +712,7 @@ git push -u origin HEAD:main</code></pre></div></div>
   </table>
 </div></section>
 
-<section id="examples" class="plane"><div class="wrap">
+<section id="examples"><div class="wrap">
   <h2>Learn from real Workday automation projects</h2>
   <p>Once the demo tests feel easy, reading other people's code is the fastest way to see how Workday screens are automated in practice. These public repos use different tools, but they all target Workday's <code>data-automation-id</code> attributes. Compare their selectors with what you'd write in Playwright.</p>
   <table class="stack">
@@ -655,7 +732,7 @@ git push -u origin HEAD:main</code></pre></div></div>
   <p class="note">Repos checked December 2026.</p>
 </div></section>
 
-<section id="showcase"><div class="wrap">
+<section id="showcase" class="plane"><div class="wrap">
   <h2>From practice file to enterprise framework</h2>
   <p>A practice file has hard-coded URLs, passwords and data, everything in one place, and terminal output as the only report. That's right for learning and wrong for a team. <a href="https://github.com/zuhairradzi/playwright-enterprise-showcase">playwright-enterprise-showcase</a> takes the same Sauce Demo tests, plus API tests on Restful Booker, and rebuilds them with every layer a mature team uses, each file short and starting with a comment that explains why it exists. It's the structure the <a href="../workday-uipath-vs-playwright/#structure">Workday playbook</a> recommends, in working code you can run.</p>
   <figure>
@@ -730,7 +807,7 @@ git checkout main                  # always come back here, then npm ci before r
   <p class="note">MIT licence: you may reuse its code with the copyright notice kept. Use its structure as a template for your own repo, and swap Sauce Demo for your Workday pages one layer at a time.</p>
 </div></section>
 
-<section id="next" class="plane"><div class="wrap">
+<section id="next"><div class="wrap">
   <h2>Your first 30 days</h2>
   <ol class="steps">
     <li><b>Week 1: setup and the class.</b> Install, run the examples, write the TodoMVC and API tests, then the Sauce Demo class exercises. Push to GitHub and see CI go green.</li>
@@ -740,7 +817,7 @@ git checkout main                  # always come back here, then npm ci before r
   </ol>
 </div></section>
 
-<section id="sources"><div class="wrap">
+<section id="sources" class="plane"><div class="wrap">
   <h2>Resources</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Installation</a>, <a href="https://playwright.dev/docs/writing-tests">writing tests</a>, <a href="https://playwright.dev/docs/running-tests">running and debugging</a>, <a href="https://playwright.dev/docs/codegen-intro">generating tests</a>, <a href="https://playwright.dev/docs/trace-viewer-intro">trace viewer</a>, <a href="https://playwright.dev/docs/ci-intro">CI with GitHub Actions</a></li>
