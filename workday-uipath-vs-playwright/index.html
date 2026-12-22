@@ -121,7 +121,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#evaluation">13 questions</a><a href="#queue">Queue design</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
+  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#evaluation">13 questions</a><a href="#queue">Queue design</a><a href="#hosting">EC2, email, licences</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -736,7 +736,164 @@ await browser.close();</code></pre></div>
   <p class="note">What was tested: the SQLite queue and worker code above ran 300 made-up rows with five workers against a small local web page, not Workday. Three workers were stopped straight after Submit, and 13 confirmations were lost on purpose. All 294 valid rows were submitted exactly once and the 6 invalid rows were marked failed. The PostgreSQL query wasn't run, and the supervisor and loader aren't included as code. Sources: <a href="https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/queue-item-statuses">UiPath queue item statuses</a>, <a href="https://docs.uipath.com/orchestrator/automation-cloud/latest/user-guide/managing-queues-in-orchestrator">UiPath queue settings</a>, <a href="https://www.postgresql.org/docs/current/sql-select.html">PostgreSQL SKIP LOCKED</a>. Checked December 2026.</p>
 </div></section>
 
-<section id="strategy"><div class="wrap">
+<section id="hosting"><div class="wrap">
+  <h2>Running it on EC2, with email and fewer licences</h2>
+  <p>This section is for a team that already runs unattended UiPath robots on Amazon EC2, sends its emails through an internal SMTP relay, and wants to pay for fewer robot licences.</p>
+  <div class="verdict"><b>Short answer</b>Run the Playwright workers on EC2, start them with Task Scheduler and send the summary through the same relay. You save money only when a whole UiPath licence can be cancelled at renewal.</div>
+
+  <h3>The setup</h3>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="EC2 setup: Task Scheduler starts the supervisor on the Playwright EC2 instance, which holds the workers and the SQLite queue; workers use Workday; the login comes from Secrets Manager; results go to S3; a summary goes through the internal SMTP relay to the team inbox" font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r19"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="47"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <g filter="url(#r19)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="210" y="40" width="390" height="190" rx="10" fill="none" stroke="currentColor" stroke-dasharray="8 6"/>
+        <rect x="20" y="95" width="140" height="70" rx="8" fill="#ffec99"/><rect x="230" y="85" width="150" height="110" rx="8" fill="#a5d8ff"/><rect x="430" y="85" width="150" height="110" rx="8" fill="#b2f2bb"/><rect x="720" y="40" width="160" height="66" rx="8" fill="#ffd8a8"/><rect x="720" y="140" width="160" height="66" rx="8" fill="#d0bfff"/>
+        <rect x="230" y="265" width="150" height="56" rx="8" fill="#ffc9c9"/><rect x="20" y="265" width="140" height="56" rx="8" fill="#ffec99"/><rect x="430" y="265" width="150" height="56" rx="8" fill="#d0bfff"/>
+      </g>
+      <g fill="#1e1e1e" text-anchor="middle">
+        <text x="90" y="125" font-weight="700">Task Scheduler</text><text x="90" y="147" font-size="13">starts the run</text><text x="305" y="127" font-weight="700">Supervisor</text><text x="305" y="149" font-size="13">SQLite queue</text><text x="305" y="167" font-size="13">encrypted disk</text><text x="505" y="127" font-weight="700">Workers</text><text x="505" y="149" font-size="13">headless browsers</text><text x="505" y="167" font-size="13">no licence each</text>
+        <text x="800" y="68" font-weight="700">Workday</text><text x="800" y="90" font-size="13">the screens</text><text x="800" y="168" font-weight="700">Secrets Manager</text><text x="800" y="190" font-size="13">Workday login</text><text x="305" y="289" font-weight="700">SMTP relay</text><text x="305" y="311" font-size="13">one email per run</text><text x="90" y="289" font-weight="700">Team inbox</text><text x="90" y="311" font-size="13">summary and link</text><text x="505" y="289" font-weight="700">S3</text><text x="505" y="311" font-size="13">result file, report</text>
+      </g>
+      <text x="405" y="30" fill="currentColor" text-anchor="middle" font-weight="700">EC2 instance for Playwright</text>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a19)">
+        <path d="M164 130 L225 130"/><path d="M384 140 L425 140" marker-start="url(#a19)"/><path d="M584 120 L715 76"/><path d="M715 173 L584 155"/>
+        <path d="M305 199 L305 260"/><path d="M226 293 L165 293"/><path d="M360 199 L445 260"/>
+      </g>
+    </svg>
+    <figcaption>UiPath isn't in this picture on purpose: if a UiPath process starts the run, it keeps a robot in use.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Use a second instance for the long run.</b> Sharing the UiPath machine is fine for a short trial while the robot is idle. Over 12 hours, the two would compete for processor and memory.</li>
+    <li><b>Put it in the same subnet.</b> If Workday restricts sign-in by IP address, it must also leave through the same outgoing address.</li>
+    <li><b>Give it an IAM role</b> that can read only the Workday login from Secrets Manager, so no password sits on the disk.</li>
+    <li><b>Use an On-Demand instance.</b> AWS can stop a Spot instance during the run. Check that no overnight shutdown schedule applies either.</li>
+    <li><b>Measure before choosing the size.</b> Run 5 workers, note the memory and processor use, then work out how many fit.</li>
+  </ul>
+
+  <h3>When to add other AWS services</h3>
+  <table class="stack">
+    <thead><tr><th>Situation</th><th>Setup</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>One machine is enough</b></td><td>EC2 with the SQLite queue</td><td>Fewest parts. Start here</td></tr>
+      <tr><td><b>Several machines</b></td><td>EC2 with SQS and DynamoDB</td><td>SQS hands out the rows. DynamoDB keeps each row's status</td></tr>
+      <tr><td><b>No servers to patch</b></td><td>ECS Fargate with SQS and DynamoDB</td><td>The same workers in containers</td></tr>
+      <tr><td><b>Small jobs around the run</b></td><td>Lambda</td><td>Good for loading the file and sending alerts</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>SQS doesn't replace the status table.</b> It can deliver a message more than once, so each worker must still claim the row in DynamoDB and check <code>maybe_submitted</code>, as in the <a href="#queue">queue design</a>.</li>
+    <li><b>Set the SQS visibility timeout longer than the slowest row.</b> The default is 30 seconds; five minutes fits this design. Delete the message only after the result is saved.</li>
+    <li><b>Lambda isn't the best place for the browsers.</b> Each run has a time limit (30 minutes on AWS's quotas page, though some AWS pages still say 15), Chromium has to be packaged for it, and workers would sign in to Workday far more often.</li>
+  </ul>
+
+  <h3 id="smtp">Email the result through the internal relay</h3>
+  <p>Playwright has no email activity, but the <code>nodemailer</code> package sends through SMTP in the same way. Copy the server, port, sender address and security setting from the UiPath Send SMTP Mail Message activity. If UiPath already sends from an EC2 instance, the route to the relay is known to work from there. <b>A new instance has its own IP address, so ask the mail team to allow it.</b></p>
+<div class="code"><pre><code>// src/mail.ts
+import nodemailer from 'nodemailer';
+
+const env = process.env;
+
+export async function sendMail(subject: string, lines: string[]) {
+  const transport = nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: Number(env.SMTP_PORT ?? 25),
+    secure: env.SMTP_PORT === '465',
+    connectionTimeout: 15_000,
+    socketTimeout: 30_000,                  // do not wait forever for a stuck relay
+    // Only if your relay asks for a login
+    ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } } : {}),
+  });
+  await transport.sendMail({ from: env.MAIL_FROM, to: env.MAIL_TO, subject, text: lines.join('\n') });
+}</code></pre></div>
+<div class="code"><pre><code>// src/send-report.ts
+import fs from 'node:fs';
+import { sendMail } from './mail.ts';
+
+const link = `Report: ${process.env.REPORT_URL ?? 'see the results folder'}`;
+
+if (!fs.existsSync('results.json')) {
+  await sendMail('Workday tests DID NOT FINISH', ['No results file was written. Check the machine and the log.']);
+} else {
+  const { stats, errors } = JSON.parse(fs.readFileSync('results.json', 'utf8'));
+  const ran = stats.expected + stats.unexpected + stats.flaky;
+  const status = stats.unexpected || errors.length || !ran ? 'FAILED' : 'PASSED';
+  await sendMail(`Workday tests ${status}: ${stats.expected} passed, ${stats.unexpected} failed`, [
+    `Passed: ${stats.expected}`, `Failed: ${stats.unexpected}`,
+    `Flaky: ${stats.flaky}`, `Skipped: ${stats.skipped}`, link,
+  ]);
+}</code></pre></div>
+  <p>For the queue run, the numbers come from the queue instead:</p>
+<div class="code"><pre><code>// src/send-run-summary.ts
+import { sendMail } from './mail.ts';
+import { counts, isPaused, unfinished } from './queue.ts';
+
+const n = Object.fromEntries(counts().map(c =&gt; [c.status, c.n]));
+const state = isPaused() ? 'PAUSED' : unfinished() ? 'NOT FINISHED' : 'FINISHED';
+
+await sendMail(`Workday bulk run ${state}: ${n.done ?? 0} done, ${n.failed ?? 0} failed, ${n.review ?? 0} to review`, [
+  ...['done', 'failed', 'review', 'pending', 'working'].map(s =&gt; `${s}: ${n[s] ?? 0}`),
+  `Result file: ${process.env.REPORT_URL ?? 'see the results folder'}`,
+]);</code></pre></div>
+  <p>Run the email step even when tests fail, because that is when people need it:</p>
+<div class="code"><pre><code># run-tests.ps1, started by Windows Task Scheduler
+Remove-Item results.json -ErrorAction SilentlyContinue   # never email yesterday's result
+npx playwright test
+$testExit = $LASTEXITCODE
+node src/send-report.ts                                  # runs even when tests fail
+exit $testExit</code></pre></div>
+  <table class="stack">
+    <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><b>Relay refuses the new instance</b></td><td>Ask the mail team to allow its IP address</td></tr>
+      <tr><td><b>Connection times out</b></td><td>Check the security group, firewall and route. In PowerShell: <code>Test-NetConnection your-relay -Port 25</code></td></tr>
+      <tr><td><b>Certificate error</b></td><td>Point <code>NODE_EXTRA_CA_CERTS</code> to the company root certificate. Don't switch certificate checking off</td></tr>
+      <tr><td><b>Sender rejected</b></td><td>Use the sender address UiPath uses today</td></tr>
+      <tr><td><b>The machine dies, so no email arrives</b></td><td>Add a separate check that alerts if there is no result by an agreed time</td></tr>
+    </tbody>
+  </table>
+  <p>Send one email per run, never one per failed row. Link to the report instead of attaching it: it can be large, mail systems often block HTML files, and screenshots may show employee data.</p>
+
+  <h3>Reducing UiPath licences</h3>
+  <p>Each unattended UiPath run that happens at the same time uses a licensed runtime. Playwright workers don't, so the saving grows with the number of parallel runs. If other processes still need the robot, moving one job saves nothing.</p>
+<div class="code"><pre><code>Yearly saving    = licences you can actually cancel - extra EC2 cost - (upkeep hours × hourly rate)
+Payback in years = build cost ÷ yearly saving</code></pre></div>
+  <table class="stack">
+    <thead><tr><th>Type of job</th><th>Best choice</th></tr></thead>
+    <tbody>
+      <tr><td><b>Bulk load Workday accepts as a file</b></td><td>EIB or web service: no robot and no browser</td></tr>
+      <tr><td><b>Browser only, high volume, many parallel runs</b></td><td>Playwright</td></tr>
+      <tr><td><b>Desktop apps, Citrix, SAP GUI</b></td><td>Keep in UiPath</td></tr>
+      <tr><td><b>Small job that shares a robot</b></td><td>Leave it until the whole robot can be freed</td></tr>
+    </tbody>
+  </table>
+  <ol class="steps">
+    <li>List every process on each unattended robot, with its hours per week.</li>
+    <li>Try to fit them onto fewer robots. Better scheduling may free a licence with nothing to build.</li>
+    <li>Pick a robot whose jobs can all be moved or rescheduled.</li>
+    <li>Pilot the largest job in Playwright with 200 rows in a test tenant.</li>
+    <li>Keep UiPath as the fallback for a few production cycles. Never let both process the same rows.</li>
+    <li>Reduce the licences at renewal. Check the notice period in the contract early.</li>
+  </ol>
+
+  <h3>What you take on</h3>
+  <table class="stack">
+    <thead><tr><th>Playwright limitation</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><b>No Orchestrator</b></td><td>You own scheduling, retries, alerts, access rights and audit records</td></tr>
+      <tr><td><b>Browser only</b></td><td>Desktop steps stay in UiPath or need another tool</td></tr>
+      <tr><td><b>No built-in healing during a run</b></td><td>A changed Workday screen needs a code fix</td></tr>
+      <tr><td><b>Needs an account without an MFA prompt</b></td><td>Your security team must approve it</td></tr>
+      <tr><td><b>No built-in Excel, PDF or email</b></td><td>Extra packages to choose and keep up to date</td></tr>
+      <tr><td><b>No vendor support contract</b></td><td>Plan for at least two people who can fix it</td></tr>
+    </tbody>
+  </table>
+  <p class="note">What was tested: the three email scripts were run against a small local mail server with a passed and failed test run, a run with no results file, a queue run and a relay that was down. They weren't run on EC2 or with a real relay, and the PowerShell script and AWS setup weren't run. Sources: <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html">SQS visibility timeout</a>, <a href="https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html">Lambda quotas</a>, <a href="https://docs.uipath.com/robot/standalone/2024.10/admin-guide/according-to-license">UiPath robot licensing</a>. Checked December 2026.</p>
+</div></section>
+
+<section id="strategy" class="plane"><div class="wrap">
   <h2>Test Workday from the bottom up: APIs first, screens last</h2>
   <p>Most UiPath Workday suites are all UI: log in, click, type, check. That is the slowest and most brittle layer. Playwright lets you push most checks down to the API and report layer, where a run takes seconds and isn't affected by UI changes in a release.</p>
   <figure>
@@ -768,7 +925,7 @@ await browser.close();</code></pre></div>
   </figure>
 </div></section>
 
-<section id="api" class="plane"><div class="wrap">
+<section id="api"><div class="wrap">
   <h2>API testing: the biggest gain over UiPath</h2>
   <p>UiPath can call Workday through the HTTP Request activity, the Workday activities package or Integration Service connectors. That works, but assertions, schema checks and parallel data-driven runs are awkward to build in a workflow designer. Playwright's <code>request</code> fixture is a full HTTP client inside the test runner, with the same <code>expect</code>, retries, tags and reports as your UI tests.</p>
   <div class="cols">
@@ -830,7 +987,7 @@ test('worker lookup returns the seeded test worker @api', async ({ wd }) =&gt; {
   <p class="note">Hosts, tenant names and report owners come from your tenant's "View API Clients" and report web-service URLs. Endpoint versions differ by tenant, so check yours before relying on these paths.</p>
 </div></section>
 
-<section id="security"><div class="wrap">
+<section id="security" class="plane"><div class="wrap">
   <h2>Security access testing: turn the access matrix into tests</h2>
   <p>Workday security is security groups, domains and business-process policies. A release or configuration change can quietly grant or remove access. Testing it by proxying as each user and clicking around doesn't scale. Turn your expected-access matrix into data, generate one test per row, and check each row two ways.</p>
   <figure>
@@ -890,7 +1047,7 @@ for (const row of matrix) {
   </div>
 </div></section>
 
-<section id="ui" class="plane"><div class="wrap">
+<section id="ui"><div class="wrap">
   <h2>UI automation: Workday's <code>data-automation-id</code> is your selector</h2>
   <p>Workday renders most controls with a <code>data-automation-id</code> attribute that stays fairly stable across releases. In UiPath you probably already lean on it in selectors. In Playwright, set it as the test ID attribute once, and <code>getByTestId()</code> reads cleanly everywhere. Combine it with role-based locators (<code>getByRole('button', {name: 'Submit'})</code>) and you rarely need XPath.</p>
   <h3>Config: one place for tenants, auth, retries and reports</h3>
@@ -975,7 +1132,7 @@ export class WorkdayShell {
   </div>
 </div></section>
 
-<section id="selectors"><div class="wrap">
+<section id="selectors" class="plane"><div class="wrap">
   <h2>Selectors on dynamic ERP screens: Playwright is stricter, UiPath is more forgiving</h2>
   <p>Workday and Salesforce generate their pages at run time. IDs change between sessions, the same button can exist twice in the page, lists load as you scroll, and Salesforce Lightning hides components inside shadow DOM. Both tools can cope, but they handle uncertainty in opposite ways, and that decides which is better where.</p>
   <figure>
@@ -1167,7 +1324,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <p>A good habit in both tools: when a selector breaks in a release, don't just patch it. Move it one rung up the ladder, so it doesn't break again next release.</p>
 </div></section>
 
-<section id="regression" class="plane"><div class="wrap">
+<section id="regression"><div class="wrap">
   <h2>Regression: tag everything, run the right slice at the right time</h2>
   <p>In UiPath you'd build separate test sets in Test Manager. In Playwright, tags in test titles do the job, and CI chooses which slice to run.</p>
   <table class="stack">
@@ -1192,7 +1349,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   <ul><li>Seed data with known IDs (<code>QA_Seed_Worker_01</code>) through EIB or the API after each tenant refresh, rather than depending on whatever production data was copied.</li><li>Generate unique values for anything a test creates (<code>`QA-${Date.now()}`</code>) so parallel workers don't collide.</li><li>Use API calls to set up and clean up (create a worker by API, then test the change-job journey in the UI). This is the biggest speed-up over all-UI UiPath flows.</li></ul>
 </div></section>
 
-<section id="reliability"><div class="wrap">
+<section id="reliability" class="plane"><div class="wrap">
   <h2>Flaky tests: find the cause, don't hide it with retries</h2>
   <p>In UiPath, a Retry Scope that eventually passes counts as a success. In a test suite, a test that passes only on its second try is a warning. Either the test is unreliable or Workday is, and you need to know which. Retries in CI are there so you can diagnose the problem, not so you can forget it: Playwright reports such tests as "flaky", and every flaky test needs an owner and a fix.</p>
   <figure>
@@ -1241,7 +1398,7 @@ await expect(page.getByText('Account "Acme Corp" was saved')).toBeVisible();</co
   </div>
 </div></section>
 
-<section id="structure" class="plane"><div class="wrap">
+<section id="structure"><div class="wrap">
   <h2>Project structure: one repo, three kinds of owner</h2>
   <p>A UiPath project mixes everything in one Studio project. In a Playwright repo, each folder has a clear owner. The security team only touches the Excel file in <code>test-data/</code>. QA engineers own the code. Whoever runs your CI owns the pipelines and the reporter. That split is what makes self-service safe.</p>
   <figure>
@@ -1350,7 +1507,7 @@ test('HR Partner hires into own supervisory org @regression @hire', async ({ she
   <p class="note">npm runs <code>pretest:security</code> automatically before <code>test:security</code>, so the Excel file is always converted and checked first.</p>
 </div></section>
 
-<section id="tenants"><div class="wrap">
+<section id="tenants" class="plane"><div class="wrap">
   <h2>One suite, several tenants on different releases</h2>
   <p>Workday upgrades tenants at different times. The <b>Preview</b> tenant gets each feature release about five weeks before production. <b>Sandbox</b> is usually a weekly copy of production, so it stays on production's release until the upgrade weekend. Implementation tenants follow their own schedule. During that window the same screen can look different from one tenant to another: a renamed button, a new field, a step that moved. The goal is <b>one suite and one main branch</b> that passes on every tenant, with the differences kept in one small, temporary place.</p>
   <p class="note">Check your own tenants' dates in Workday Community: names and refresh schedules vary between customers, and some organisations call the early tenant "Sandbox Preview". The design below works whichever tenants get the release first.</p>
@@ -1563,7 +1720,7 @@ await submit.click();</code></pre></div>
   </ol>
 </div></section>
 
-<section id="selfservice" class="plane"><div class="wrap">
+<section id="selfservice"><div class="wrap">
   <h2>Let the security team run it themselves, with one button</h2>
   <p>The security team shouldn't install Node or open VS Code. Give them the same experience as an unattended UiPath process started from Orchestrator: update a spreadsheet, press Run, read the results in Teams and Excel. The pipeline does everything in between.</p>
   <figure>
@@ -1663,7 +1820,7 @@ jobs:
   </div>
 </div></section>
 
-<section id="credentials"><div class="wrap">
+<section id="credentials" class="plane"><div class="wrap">
   <h2>Credentials: in a vault, injected at run time, never in files</h2>
   <p>In UiPath you keep passwords in Orchestrator Credential assets. The Playwright equivalent is your company's secret vault, linked to the CI environment, which hands secrets to the test process as environment variables for the length of one run. Test code reads them by name and never sees where they're stored.</p>
   <figure>
@@ -1730,7 +1887,7 @@ TEAMS_WEBHOOK_URL=</code></pre></div>
   </div>
 </div></section>
 
-<section id="session" class="plane"><div class="wrap">
+<section id="session"><div class="wrap">
   <h2>Starting tests already logged in</h2>
   <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
   <table class="stack">
@@ -1781,7 +1938,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </div>
 </div></section>
 
-<section id="excel"><div class="wrap">
+<section id="excel" class="plane"><div class="wrap">
   <h2>Reading Excel: convert and check it before the tests start</h2>
   <p>In UiPath, Read Range drops a sheet straight into a DataTable. In Playwright, read the workbook in a small script that runs first (<code>pretest:security</code>), checks every row, and writes JSON for the tests. Bad data then fails in seconds with a row number the analyst understands. It also avoids a technical limit: Playwright collects tests before running anything, so it can't wait for an Excel file to load while it builds the test list.</p>
   <h3>The sheet the security team maintains</h3>
@@ -1841,7 +1998,7 @@ main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pr
   </div>
 </div></section>
 
-<section id="reporting" class="plane"><div class="wrap">
+<section id="reporting"><div class="wrap">
   <h2>Reports and notifications: give each audience its own view</h2>
   <p>UiPath gives you Orchestrator logs and Test Manager. Playwright gives you reporters: plugins that receive every result. Use the built-in ones for engineers, and write one small custom reporter that produces what the security team and release managers actually read: an Excel file and a Teams message.</p>
   <table class="stack">
@@ -1851,7 +2008,7 @@ main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pr
       <tr><td>QA engineer</td><td>HTML report with trace, screenshots and video of each failure</td><td>Built-in <code>html</code> reporter</td></tr>
       <tr><td>Release manager</td><td>Pass rate per run and trend across the release window</td><td><code>junit</code> reporter into Azure DevOps Test Plans or a GitHub job summary; Allure for history</td></tr>
       <tr><td>Auditors</td><td>Evidence: which matrix version was tested, when, with what result</td><td>Keep <code>results.xlsx</code> with the commit ID of the matrix; set artifact retention to your audit policy</td></tr>
-      <tr><td>Anyone by email</td><td>A summary email</td><td>CI notifications, or a Power Automate flow on the same Teams webhook</td></tr>
+      <tr><td>Anyone by email</td><td>A summary email</td><td>CI notifications, or a Power Automate flow on the same Teams webhook, or <a href="#smtp">a short script through your SMTP relay</a></td></tr>
     </tbody>
   </table>
   <h3>Custom reporter: Excel results and a Teams card</h3>
@@ -1929,7 +2086,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="typescript"><div class="wrap">
+<section id="typescript" class="plane"><div class="wrap">
   <h2>TypeScript, translated from what you already write</h2>
   <p>You know variables, arguments, control flow, exceptions and data tables from VB.NET or C# in UiPath. TypeScript is mostly new syntax for the same ideas. The one truly new concept is <b>async/await</b>: every browser and API action returns a promise. Forget an <code>await</code>, and the next line runs before the click finishes. That is the most common cause of flaky tests for newcomers.</p>
   <table class="stack">
@@ -1957,7 +2114,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="migrate" class="plane"><div class="wrap">
+<section id="migrate"><div class="wrap">
   <h2>Migration: sort the 100 bots before you rewrite any</h2>
   <p>Your existing automations are working assets. Triage each one with three questions, migrate the ones with the highest payoff first, and let UiPath keep the work it's best at.</p>
   <figure>
@@ -1997,7 +2154,7 @@ export default class WorkdayReporter implements Reporter {
   </ol>
 </div></section>
 
-<section id="roadmap"><div class="wrap">
+<section id="roadmap" class="plane"><div class="wrap">
   <h2>A 12-week roadmap for an experienced UiPath developer</h2>
   <p>With ten years of automation logic behind you, the hard part is tooling and syntax, not thinking. Two weeks per stage, an hour or two a day, built around a real Workday sandbox project.</p>
   <figure>
@@ -2035,7 +2192,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Worth adding once you're comfortable: ESLint with <code>eslint-plugin-playwright</code> (it catches missing <code>await</code>), Zod for API response schemas, Allure for richer reports, and the ISTQB Test Automation Engineer syllabus to frame what you've learned.</p>
 </div></section>
 
-<section id="interview" class="plane"><div class="wrap">
+<section id="interview"><div class="wrap">
   <h2>Explaining your framework in a senior SDET interview</h2>
   <p>"Walk me through your Playwright framework" is the question senior SDET interviews hinge on. The interviewer wants design reasons and trade-offs, not a list of tools. Give a two-to-three-minute overview in a fixed order, then let them choose where to dig in. Your UiPath years are an asset here: you've already made most of these design decisions once, in a different medium.</p>
   <figure>
@@ -2099,7 +2256,7 @@ export default class WorkdayReporter implements Reporter {
   <p class="note">Interview structure adapted from the "Explain Your Playwright Framework" senior SDET guide (Naagi Automation Labs), rewritten for a Workday framework and a UiPath background.</p>
 </div></section>
 
-<section id="limits"><div class="wrap">
+<section id="limits" class="plane"><div class="wrap">
   <h2>Where Playwright stops: limitations to plan around</h2>
   <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
   <table class="stack">
@@ -2118,7 +2275,7 @@ export default class WorkdayReporter implements Reporter {
   </table>
 </div></section>
 
-<section id="pitfalls" class="plane"><div class="wrap">
+<section id="pitfalls"><div class="wrap">
   <h2>Pitfalls specific to Workday</h2>
   <table class="stack">
     <thead><tr><th>Pitfall</th><th>What happens</th><th>Do this</th></tr></thead>
@@ -2135,7 +2292,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Commercial Workday-specific testing tools exist as well, such as Kainos Smart and Workday's own testing offerings. They're worth comparing if your organisation wants a vendor-supported product rather than a code framework you maintain yourself.</p>
 </div></section>
 
-<section id="sources"><div class="wrap">
+<section id="sources" class="plane"><div class="wrap">
   <h2>Sources and where to verify</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Playwright documentation</a>: <a href="https://playwright.dev/docs/locators">locators</a>, <a href="https://playwright.dev/docs/api-testing">API testing</a>, <a href="https://playwright.dev/docs/auth">authentication</a>, <a href="https://playwright.dev/docs/test-sharding">sharding</a>, <a href="https://playwright.dev/docs/trace-viewer">trace viewer</a>, <a href="https://playwright.dev/docs/test-agents">test agents</a>, <a href="https://playwright.dev/docs/test-fixtures">fixtures</a>, <a href="https://playwright.dev/docs/pom">page object models</a>, <a href="https://playwright.dev/docs/test-configuration">configuration</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/browser-contexts">browser contexts</a></li>
