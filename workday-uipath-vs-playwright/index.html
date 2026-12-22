@@ -121,7 +121,7 @@ footer{padding:40px 0 64px;font-size:15px;color:var(--mute)}
 </header>
 
 <nav aria-label="Sections"><div class="wrap scroll">
-  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
+  <a href="#release">Workday releases</a><a href="#architecture">Architecture</a><a href="#scores">Scores</a><a href="#compare">Side by side</a><a href="#strategy">Test strategy</a><a href="#api">API testing</a><a href="#security">Security access</a><a href="#ui">UI automation</a><a href="#selectors">Selectors</a><a href="#regression">Regression</a><a href="#reliability">Flaky tests</a><a href="#structure">Project structure</a><a href="#tenants">Tenants and releases</a><a href="#selfservice">Self-service runs</a><a href="#credentials">Credentials</a><a href="#session">Logged-in sessions</a><a href="#excel">Excel data</a><a href="#reporting">Reports &amp; alerts</a><a href="#typescript">TypeScript for UiPath devs</a><a href="#migrate">Migration</a><a href="#roadmap">Roadmap</a><a href="#interview">Interview prep</a><a href="#limits">Limitations</a><a href="#pitfalls">Pitfalls</a><a href="#sources">Sources</a>
 </div></nav>
 
 <main>
@@ -861,7 +861,220 @@ test('HR Partner hires into own supervisory org @regression @hire', async ({ she
   <p class="note">npm runs <code>pretest:security</code> automatically before <code>test:security</code>, so the Excel file is always converted and checked first.</p>
 </div></section>
 
-<section id="selfservice"><div class="wrap">
+<section id="tenants"><div class="wrap">
+  <h2>One suite, several tenants on different releases</h2>
+  <p>Workday upgrades tenants at different times. The <b>Preview</b> tenant gets each feature release about five weeks before production. <b>Sandbox</b> is usually a weekly copy of production, so it stays on production's release until the upgrade weekend. Implementation tenants follow their own schedule. During that window the same screen can look different from one tenant to another: a renamed button, a new field, a step that moved. The goal is <b>one suite and one main branch</b> that passes on every tenant, with the differences kept in one small, temporary place.</p>
+  <p class="note">Check your own tenants' dates in Workday Community: names and refresh schedules vary between customers, and some organisations call the early tenant "Sandbox Preview". The design below works whichever tenants get the release first.</p>
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="Release timeline: Preview moves to the next release about five weeks before Sandbox and Production. During that window the suite must pass on both releases; after the production upgrade the old release's locators are removed." font-family="Kalam, 'Comic Sans MS', cursive" font-size="15">
+      <defs>
+        <filter id="r15"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="31"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <marker id="a15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.6"/></marker>
+      </defs>
+      <rect x="300" y="20" width="360" height="190" rx="8" fill="#ffe600" fill-opacity="0.18" stroke="currentColor" stroke-dasharray="6 5" stroke-width="1.5"/>
+      <text x="480" y="40" fill="currentColor" text-anchor="middle" font-weight="700">release window, about 5 weeks</text>
+      <text x="480" y="58" fill="currentColor" text-anchor="middle" font-size="13">the suite must pass on BOTH releases</text>
+      <g fill="currentColor" font-weight="700"><text x="20" y="97">Preview</text><text x="20" y="142">Sandbox</text><text x="20" y="187">Production</text></g>
+      <g filter="url(#r15)" stroke="#1e1e1e" stroke-width="2">
+        <rect x="120" y="76" width="180" height="30" rx="6" fill="#a5d8ff"/><rect x="300" y="76" width="580" height="30" rx="6" fill="#ffec99"/>
+        <rect x="120" y="121" width="540" height="30" rx="6" fill="#a5d8ff"/><rect x="660" y="121" width="220" height="30" rx="6" fill="#ffec99"/>
+        <rect x="120" y="166" width="540" height="30" rx="6" fill="#a5d8ff"/><rect x="660" y="166" width="220" height="30" rx="6" fill="#ffec99"/>
+      </g>
+      <g fill="#1e1e1e" font-size="14">
+        <text x="135" y="96">current (R1)</text><text x="315" y="96">next release (R2) arrives early</text>
+        <text x="135" y="141">current (R1), weekly copy of production</text><text x="675" y="141">R2</text>
+        <text x="135" y="186">current (R1)</text><text x="675" y="186">R2 after upgrade weekend</text>
+      </g>
+      <g fill="currentColor" font-size="13">
+        <text x="300" y="244" text-anchor="middle">Preview upgraded:</text><text x="300" y="261" text-anchor="middle">add R2 overrides</text>
+        <text x="660" y="244" text-anchor="middle">Production upgraded:</text><text x="660" y="261" text-anchor="middle">fold R2 into base, delete R1</text>
+      </g>
+      <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#a15)"><path d="M300 228 L300 210"/><path d="M660 228 L660 210"/></g>
+      <text x="20" y="288" fill="currentColor" font-size="13">Weekly service updates land on every tenant and can also change small things, so keep regular runs on all of them.</text>
+    </svg>
+    <figcaption>Two releases are live at once only during the window. Outside it, every tenant runs the same release and the suite has one set of locators.</figcaption>
+  </figure>
+<p class="note">Coming from UiPath: this replaces keeping one copy of a process per environment, or Config.xlsx sheets that grow a column per tenant. The differences live in code that is reviewed and removed again after each release.</p>
+
+  <h3>Principles</h3>
+  <div class="cols">
+    <div class="card"><h3>Config, not copies</h3><ul><li>One file says which release each tenant runs and which optional features it has</li><li>No branch per tenant and no copied test files: they drift apart and every fix is made twice</li><li>Update the file in a pull request on upgrade day</li></ul></div>
+    <div class="card"><h3>Differences only in page objects</h3><ul><li>Tests describe business behaviour, which rarely changes between releases</li><li>A release changes how to reach things: that's locators, so overrides live next to the locators</li><li>No <code>if (release === …)</code> in tests</li></ul></div>
+    <div class="card"><h3>Prefer locators that survive</h3><ul><li><code>data-automation-id</code> and role plus name change less than layout</li><li>For a small wording change, <code>locator.or()</code> accepts both versions without any config</li><li>For a changed flow, use a release override</li></ul></div>
+    <div class="card"><h3>Remove the old release</h3><ul><li>At most two releases in the code at any time</li><li>After production upgrades, fold the overrides into the base and delete the old release from the type</li><li>TypeScript then flags every leftover reference</li></ul></div>
+  </div>
+
+  <h3>Folder structure</h3>
+  <p>The same layout as <a href="#structure">Project structure</a>, with three additions: a tenant config, locator files that can hold per-release overrides, and test data and screenshot baselines split by tenant.</p>
+<div class="code"><pre><code>workday-tests/
+├ config/
+│ └ tenants.ts              # each tenant: release + features it has switched on
+├ .env.preview.example      # variable names only, never values
+├ .env.sandbox.example
+├ src/
+│ ├ pages/
+│ │ ├ components/           # prompt, grid, related actions: shared by many pages
+│ │ │ └ prompt.ts
+│ │ └ hire/
+│ │   ├ hire.page.ts        # actions: the same for every release
+│ │   └ hire.locators.ts    # base locators + overrides for the next release
+│ ├ flows/                  # business processes, release-agnostic
+│ ├ api/
+│ └ fixtures/
+│   └ tenant.ts             # gives tests the tenant, release and page objects
+├ tests/                    # unchanged: no tenant or release checks in tests
+│ ├ api/  ├ ui/  ├ security/  └ regression/
+├ test-data/
+│ ├ shared/                 # data valid on every tenant
+│ ├ preview/                # data that exists only on Preview
+│ └ sandbox/
+├ __snapshots__/            # screenshot baselines, one folder per project
+│ ├ preview/
+│ └ sandbox/
+├ .auth/                    # gitignored: preview-hr.json, sandbox-hr.json …
+└ playwright.config.ts      # one project per tenant (and per role)</code></pre></div>
+
+  <h3>The pieces</h3>
+  <p><b>1. Tenant config.</b> The only file that changes when a tenant is upgraded.</p>
+<div class="code"><pre><code>// config/tenants.ts : the ONE file you change when a tenant is upgraded
+export type Release = '2026R1' | '2026R2';      // at most two at a time
+export type TenantName = 'preview' | 'sandbox' | 'production';
+
+export type Tenant = {
+  name: TenantName;
+  release: Release;
+  features: string[];                           // opt-in features switched on in this tenant
+  readOnly?: boolean;                           // production: never create or change data
+};
+
+export const tenants: Record&lt;TenantName, Tenant&gt; = {
+  preview:    { name: 'preview',    release: '2026R2', features: ['hireChecklist'] },
+  sandbox:    { name: 'sandbox',    release: '2026R1', features: [] },
+  production: { name: 'production', release: '2026R1', features: [], readOnly: true },
+};</code></pre></div>
+
+  <p><b>2. Locators with overrides.</b> The base works on the current release. An override lists only what the next release changed.</p>
+<div class="code"><pre><code>// src/pages/hire/hire.locators.ts
+import type { Page } from '@playwright/test';
+import type { Release } from '../../../config/tenants';
+
+const base = (page: Page) =&gt; ({
+  start:   page.getByRole('button', { name: 'Hire Employee' }),
+  submit:  page.getByRole('button', { name: 'Submit' }),
+  related: page.getByTestId('relatedActionsButton'),   // data-automation-id
+});
+
+// Only what changed. Example values: take the real ones from the trace on Preview.
+const overrides: Partial&lt;Record&lt;Release, (page: Page) =&gt; Partial&lt;ReturnType&lt;typeof base&gt;&gt;&gt;&gt; = {
+  '2026R2': page =&gt; ({
+    submit: page.getByRole('button', { name: 'Submit for Approval' }),
+  }),
+};
+
+export const hireLocators = (page: Page, release: Release) =&gt;
+  ({ ...base(page), ...overrides[release]?.(page) });</code></pre></div>
+<div class="code"><pre><code>// src/pages/hire/hire.page.ts
+import type { Page } from '@playwright/test';
+import type { Release } from '../../../config/tenants';
+import { hireLocators } from './hire.locators';
+
+export class HirePage {
+  private readonly l: ReturnType&lt;typeof hireLocators&gt;;
+
+  constructor(page: Page, release: Release) {
+    this.l = hireLocators(page, release);
+  }
+
+  async submit() {
+    await this.l.submit.click();                 // works on R1 and R2
+  }
+}</code></pre></div>
+
+  <p><b>3. A fixture that picks the right version.</b> Each project sets <code>tenantName</code>; page objects receive that tenant's release.</p>
+<div class="code"><pre><code>// src/fixtures/tenant.ts
+import { test as base } from '@playwright/test';
+import { tenants, type Tenant, type TenantName } from '../../config/tenants';
+import { HirePage } from '../pages/hire/hire.page';
+
+export type TenantOptions = { tenantName: TenantName };
+
+export const test = base.extend&lt;TenantOptions &amp; { tenant: Tenant; hire: HirePage }&gt;({
+  tenantName: ['sandbox', { option: true }],     // each project sets this
+  tenant: async ({ tenantName }, use) =&gt; { await use(tenants[tenantName]); },
+  hire:   async ({ page, tenant }, use) =&gt; { await use(new HirePage(page, tenant.release)); },
+});
+export { expect } from '@playwright/test';</code></pre></div>
+
+  <p><b>4. One project per tenant.</b> Screenshot baselines are stored per project, because the two releases look different.</p>
+<div class="code"><pre><code>// playwright.config.ts : one project per tenant
+import { defineConfig } from '@playwright/test';
+import type { TenantOptions } from './src/fixtures/tenant';
+
+export default defineConfig&lt;TenantOptions&gt;({
+  use: { testIdAttribute: 'data-automation-id' },
+  snapshotPathTemplate: '{testDir}/../__snapshots__/{projectName}/{testFilePath}/{arg}{ext}',
+  projects: [
+    { name: 'preview-setup', testMatch: /auth\.setup\.ts/, use: { tenantName: 'preview', baseURL: process.env.PREVIEW_URL } },
+    {
+      name: 'preview',
+      dependencies: ['preview-setup'],
+      timeout: 120_000,                          // Preview is often slower after an upgrade
+      use: { tenantName: 'preview', baseURL: process.env.PREVIEW_URL, storageState: '.auth/preview-hr.json' },
+    },
+    { name: 'sandbox-setup', testMatch: /auth\.setup\.ts/, use: { tenantName: 'sandbox', baseURL: process.env.SANDBOX_URL } },
+    {
+      name: 'sandbox',
+      dependencies: ['sandbox-setup'],
+      use: { tenantName: 'sandbox', baseURL: process.env.SANDBOX_URL, storageState: '.auth/sandbox-hr.json' },
+    },
+  ],
+});</code></pre></div>
+
+  <p><b>5. Tests stay the same everywhere.</b></p>
+<div class="code"><pre><code>// tests: the same file runs on every tenant
+test('HR Partner hires a worker @regression @hire', async ({ hire, page }) =&gt; {
+  // ...steps through flows and page objects...
+  await hire.submit();
+  await expect(page.getByText('Event submitted')).toBeVisible();
+});
+
+// a feature that only some tenants have: skip by feature, not by tenant name
+test('hire checklist appears @hire', async ({ tenant, page }) =&gt; {
+  test.skip(!tenant.features.includes('hireChecklist'), `Not switched on in ${tenant.name}`);
+  // ...
+});</code></pre></div>
+
+  <p>When the difference is only a label, skip the config and accept both:</p>
+<div class="code"><pre><code>// small wording change: accept either, with no release config needed
+const submit = page.getByRole('button', { name: 'Submit' })
+  .or(page.getByRole('button', { name: 'Submit for Approval' }));
+await submit.click();</code></pre></div>
+  <p class="note"><code>or()</code> fails if both buttons are on the screen at once, and it hides which version you're on. Use it for wording changes; use an override when the steps change.</p>
+
+  <h3>What to run where</h3>
+  <table class="stack">
+    <thead><tr><th>Tenant</th><th>Release in the window</th><th>Run</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>Preview</td><td>Next</td><td>Full regression, API and security access as soon as it's upgraded, then a few times a week</td><td>Data is from the last copy of production and may be weeks old; slow in the first days</td></tr>
+      <tr><td>Sandbox</td><td>Current</td><td>Full regression weekly after the refresh; smoke tests nightly</td><td>The weekly refresh deletes anything your tests created</td></tr>
+      <tr><td>Production</td><td>Current</td><td>Read-only smoke tests after the upgrade weekend, only if your organisation allows it</td><td>Never create or change data; use a read-only account</td></tr>
+      <tr><td>Implementation</td><td>Varies</td><td>Tests for the configuration project in progress</td><td>Configuration differs from production by design</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The release-window routine</h3>
+  <ol class="steps">
+    <li><b>Before Preview is upgraded:</b> read the release notes and list the features you use that change. Tag the affected tests so you can run them first.</li>
+    <li><b>Upgrade day:</b> change <code>preview</code> to the new release in <code>config/tenants.ts</code>, then run the full suite on Preview and Sandbox.</li>
+    <li><b>Triage every Preview failure</b> into one of three: an expected UI change (add an override), a real defect (raise it with the Workday or configuration team) or a test or data problem (fix the test). Use the trace to decide, not a rerun.</li>
+    <li><b>Keep Sandbox green while you fix Preview.</b> It proves the base locators still work for the current release.</li>
+    <li><b>Through the window:</b> both projects run in CI. Every Preview fix is an override; nothing touches the base.</li>
+    <li><b>After the production upgrade:</b> change <code>sandbox</code> and <code>production</code> to the new release and run the smoke tests.</li>
+    <li><b>Clean up:</b> move the overrides into the base, remove the old release from the <code>Release</code> type and tag the commit, for example <code>2026R2</code>. The next window starts from a single set of locators.</li>
+  </ol>
+</div></section>
+
+<section id="selfservice" class="plane"><div class="wrap">
   <h2>Let the security team run it themselves, with one button</h2>
   <p>The security team shouldn't install Node or open VS Code. Give them the same experience as an unattended UiPath process started from Orchestrator: update a spreadsheet, press Run, read the results in Teams and Excel. The pipeline does everything in between.</p>
   <figure>
@@ -961,7 +1174,7 @@ jobs:
   </div>
 </div></section>
 
-<section id="credentials" class="plane"><div class="wrap">
+<section id="credentials"><div class="wrap">
   <h2>Credentials: in a vault, injected at run time, never in files</h2>
   <p>In UiPath you keep passwords in Orchestrator Credential assets. The Playwright equivalent is your company's secret vault, linked to the CI environment, which hands secrets to the test process as environment variables for the length of one run. Test code reads them by name and never sees where they're stored.</p>
   <figure>
@@ -1028,7 +1241,7 @@ TEAMS_WEBHOOK_URL=</code></pre></div>
   </div>
 </div></section>
 
-<section id="session"><div class="wrap">
+<section id="session" class="plane"><div class="wrap">
   <h2>Starting tests already logged in</h2>
   <p>Every Playwright test gets a fresh, logged-out browser by default. That keeps tests independent, but logging in each time is slow, and with SSO or MFA it may not be scriptable at all. There are three ways to start from a logged-in session.</p>
   <table class="stack">
@@ -1079,7 +1292,7 @@ await page.getByRole('button', { name: 'Submit' }).click();</code></pre></div>
   </div>
 </div></section>
 
-<section id="excel" class="plane"><div class="wrap">
+<section id="excel"><div class="wrap">
   <h2>Reading Excel: convert and check it before the tests start</h2>
   <p>In UiPath, Read Range drops a sheet straight into a DataTable. In Playwright, read the workbook in a small script that runs first (<code>pretest:security</code>), checks every row, and writes JSON for the tests. Bad data then fails in seconds with a row number the analyst understands. It also avoids a technical limit: Playwright collects tests before running anything, so it can't wait for an Excel file to load while it builds the test list.</p>
   <h3>The sheet the security team maintains</h3>
@@ -1139,7 +1352,7 @@ main().catch(e =&gt; { console.error(e.message); process.exit(1); });</code></pr
   </div>
 </div></section>
 
-<section id="reporting"><div class="wrap">
+<section id="reporting" class="plane"><div class="wrap">
   <h2>Reports and notifications: give each audience its own view</h2>
   <p>UiPath gives you Orchestrator logs and Test Manager. Playwright gives you reporters: plugins that receive every result. Use the built-in ones for engineers, and write one small custom reporter that produces what the security team and release managers actually read: an Excel file and a Teams message.</p>
   <table class="stack">
@@ -1227,7 +1440,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="typescript" class="plane"><div class="wrap">
+<section id="typescript"><div class="wrap">
   <h2>TypeScript, translated from what you already write</h2>
   <p>You know variables, arguments, control flow, exceptions and data tables from VB.NET or C# in UiPath. TypeScript is mostly new syntax for the same ideas. The one truly new concept is <b>async/await</b>: every browser and API action returns a promise. Forget an <code>await</code>, and the next line runs before the click finishes. That is the most common cause of flaky tests for newcomers.</p>
   <table class="stack">
@@ -1255,7 +1468,7 @@ export default class WorkdayReporter implements Reporter {
   </div>
 </div></section>
 
-<section id="migrate"><div class="wrap">
+<section id="migrate" class="plane"><div class="wrap">
   <h2>Migration: sort the 100 bots before you rewrite any</h2>
   <p>Your existing automations are working assets. Triage each one with three questions, migrate the ones with the highest payoff first, and let UiPath keep the work it's best at.</p>
   <figure>
@@ -1295,7 +1508,7 @@ export default class WorkdayReporter implements Reporter {
   </ol>
 </div></section>
 
-<section id="roadmap" class="plane"><div class="wrap">
+<section id="roadmap"><div class="wrap">
   <h2>A 12-week roadmap for an experienced UiPath developer</h2>
   <p>With ten years of automation logic behind you, the hard part is tooling and syntax, not thinking. Two weeks per stage, an hour or two a day, built around a real Workday sandbox project.</p>
   <figure>
@@ -1333,7 +1546,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Worth adding once you're comfortable: ESLint with <code>eslint-plugin-playwright</code> (it catches missing <code>await</code>), Zod for API response schemas, Allure for richer reports, and the ISTQB Test Automation Engineer syllabus to frame what you've learned.</p>
 </div></section>
 
-<section id="interview"><div class="wrap">
+<section id="interview" class="plane"><div class="wrap">
   <h2>Explaining your framework in a senior SDET interview</h2>
   <p>"Walk me through your Playwright framework" is the question senior SDET interviews hinge on. The interviewer wants design reasons and trade-offs, not a list of tools. Give a two-to-three-minute overview in a fixed order, then let them choose where to dig in. Your UiPath years are an asset here: you've already made most of these design decisions once, in a different medium.</p>
   <figure>
@@ -1397,7 +1610,7 @@ export default class WorkdayReporter implements Reporter {
   <p class="note">Interview structure adapted from the "Explain Your Playwright Framework" senior SDET guide (Naagi Automation Labs), rewritten for a Workday framework and a UiPath background.</p>
 </div></section>
 
-<section id="limits" class="plane"><div class="wrap">
+<section id="limits"><div class="wrap">
   <h2>Where Playwright stops: limitations to plan around</h2>
   <p>Playwright is a browser and HTTP testing library. Most of its limits come from that scope, and each one has a known workaround or a better-suited tool.</p>
   <table class="stack">
@@ -1416,7 +1629,7 @@ export default class WorkdayReporter implements Reporter {
   </table>
 </div></section>
 
-<section id="pitfalls"><div class="wrap">
+<section id="pitfalls" class="plane"><div class="wrap">
   <h2>Pitfalls specific to Workday</h2>
   <table class="stack">
     <thead><tr><th>Pitfall</th><th>What happens</th><th>Do this</th></tr></thead>
@@ -1433,7 +1646,7 @@ export default class WorkdayReporter implements Reporter {
   <p>Commercial Workday-specific testing tools exist as well, such as Kainos Smart and Workday's own testing offerings. They're worth comparing if your organisation wants a vendor-supported product rather than a code framework you maintain yourself.</p>
 </div></section>
 
-<section id="sources" class="plane"><div class="wrap">
+<section id="sources"><div class="wrap">
   <h2>Sources and where to verify</h2>
   <ul>
     <li><a href="https://playwright.dev/docs/intro">Playwright documentation</a>: <a href="https://playwright.dev/docs/locators">locators</a>, <a href="https://playwright.dev/docs/api-testing">API testing</a>, <a href="https://playwright.dev/docs/auth">authentication</a>, <a href="https://playwright.dev/docs/test-sharding">sharding</a>, <a href="https://playwright.dev/docs/trace-viewer">trace viewer</a>, <a href="https://playwright.dev/docs/test-agents">test agents</a>, <a href="https://playwright.dev/docs/test-fixtures">fixtures</a>, <a href="https://playwright.dev/docs/pom">page object models</a>, <a href="https://playwright.dev/docs/test-configuration">configuration</a>, <a href="https://playwright.dev/docs/test-assertions">assertions</a>, <a href="https://playwright.dev/docs/browser-contexts">browser contexts</a></li>
